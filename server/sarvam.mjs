@@ -1,6 +1,6 @@
 import { TONGUES } from '../public/tongues.js';
 
-// The four Sarvam calls. Request shapes follow docs.sarvam.ai as read on 24 Dec 2026.
+// The five Sarvam calls. Request shapes follow docs.sarvam.ai as read on 24 Dec 2026.
 const API = process.env.SARVAM_BASE || 'https://api.sarvam.ai';
 if (!/^(https:|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(API)) throw new Error('SARVAM_BASE must start with https, or the key would travel unprotected');
 
@@ -67,7 +67,7 @@ const WHO = {
   manju: { is: 'Manju, a dramatic young man from Bengaluru on the second row of', on: 'People stand on your shoulders, and you all wait', as: 'a man' },
   selvi: { is: 'Selvi, a sharp and funny woman from Chennai on the third row of', on: 'People stand on your shoulders, and you all wait', as: 'a woman' },
 };
-const SCRIPT = { hi: /[\u0900-\u097F]/, mr: /[\u0900-\u097F]/, bn: /[\u0980-\u09FF]/, pa: /[\u0A00-\u0A7F]/, gu: /[\u0A80-\u0AFF]/, od: /[\u0B00-\u0B7F]/, ta: /[\u0B80-\u0BFF]/, te: /[\u0C00-\u0C7F]/, kn: /[\u0C80-\u0CFF]/, ml: /[\u0D00-\u0D7F]/ };
+const SCRIPT = { hi: /[\u0900-\u097F]/, mr: /[\u0900-\u097F]/, bn: /[\u0980-\u09FF]/, pa: /[\u0A00-\u0A7F]/, gu: /[\u0A80-\u0AFF]/, od: /[\u0B00-\u0B7F]/, ta: /[\u0B80-\u0BFF]/, te: /[\u0C00-\u0C7F]/, kn: /[\u0C80-\u0CFF]/, ml: /[\u0D00-\u0D7F]/, en: /[A-Za-z]/ };
 // Sarvam 105B: one short comeback, with a caption.
 export async function reply({ text, verdict, today, before, who = 'bhima', lang = 'hi' }) {
   const me = WHO[who], { name: language, script } = TONGUES[lang];
@@ -115,10 +115,21 @@ Return JSON: "say" in ${script}, "roman" the same sentence in Latin letters, "en
   const line = JSON.parse(r.choices[0].message.content);
   if (![line.say, line.roman, line.english].every((x) => typeof x === 'string' && x && x.length < 200)) throw new Error('The reply was not usable');
   // now and then the writer answers in the player's language instead of its own
-  const letters = line.say.match(/[\u0900-\u0D7F]/g) || [], own = letters.filter((c) => SCRIPT[lang].test(c)).length;
-  if (!own || own < letters.length * 0.7) throw Object.assign(new Error(`The reply was not in ${language}`), { safe: true });
-  return { say: line.say, rom: line.roman, en: line.english };
+  if (!mostly(line.say, lang)) throw Object.assign(new Error(`The reply was not in ${language}`), { safe: true });
+  return lang === 'en' ? { say: line.say, rom: line.say, en: '' } : { say: line.say, rom: line.roman, en: line.english };
 }
+
+const mostly = (text, lang) => { const letters = text.match(lang === 'en' ? /[A-Za-z\u0900-\u0D7F]/g : /[\u0900-\u0D7F]/g) || [], own = letters.filter((c) => SCRIPT[lang].test(c)).length; return own > 0 && own >= letters.length * 0.7; };
+// Mayura: puts the game's own English words in the player's language, in everyday speech. Never what a player said.
+export async function translate(text, lang) {
+  const r = await call(
+    '/translate',
+    { input: text, source_language_code: 'en-IN', target_language_code: TONGUES[lang].code, model: 'mayura:v1', mode: 'modern-colloquial', numerals_format: 'international' },
+    12000,
+  );
+  return String(r.translated_text || '').trim();
+}
+export const usable = (from, to, lang) => mostly(to, lang) && to.length < from.length * 3 + 20 && !/[<>{}\n]/.test(to);
 
 // Bulbul: text to speech. Returns an MP3 buffer.
 export async function speak(text, { lang, speaker, pace = 1.05, temperature }) {

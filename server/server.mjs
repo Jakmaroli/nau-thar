@@ -14,7 +14,8 @@ if (existsSync(join(ROOT, '.env')))
     if (m && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
   }
 
-const { hear, weigh, reply, speak } = await import('./sarvam.mjs');
+const { hear, weigh, reply, speak, translate, usable } = await import('./sarvam.mjs');
+const { LONG } = await import('./long.mjs');
 const { ANSWERERS, CAST, judgeExcuse, isPain, verdictFrom } = await import('../public/lines.js');
 const { VERSION } = await import('../public/version.js');
 const { CITY, MOODS, SPEAKERS, script } = await import('../public/kuch-nahi/lines.js');
@@ -126,6 +127,44 @@ function moodLine(req, res, lang, mood, who) {
   return clip(req, res, { name: `Kuch Nahi, ${mood}`, lang, speaker: SPEAKERS[who], ...script(lang, mood) });
 }
 
+// The longer words of both games, translated by Mayura once and then kept on disk. Only this fixed list is ever sent.
+async function words(req, res, lang) {
+  if (lang === 'en' || !Object.hasOwn(TONGUES, lang)) return json(res, 404, { error: 'No such language' });
+  if (!hasKey()) return json(res, 503, { error: 'No Sarvam key' });
+  if (!ownPage(req)) throw refuse(403, 'Not from this page');
+  const file = join(CACHE, `words-${lang}.json`);
+  if (!making.has(file)) making.set(file, make().finally(() => making.delete(file)));
+  const all = await making.get(file);
+  return json(res, 200, Object.fromEntries(LONG.filter((s) => all[s]).map((s) => [s, all[s]])));
+  async function make() {
+    let kept = {};
+    try { kept = JSON.parse(await readFile(file, 'utf8')); } catch {}
+    const left = LONG.filter((s) => !Object.hasOwn(kept, s));
+    if (!left.length) return kept;
+    const groups = [[]];
+    for (const s of left) { if (groups.at(-1).join('\n').length + s.length > 900) groups.push([]); groups.at(-1).push(s); }
+    const ask = (text) => {
+      const d = today(), p = player(req);
+      if (d.lines >= setting('DAILY_LINES', 600) || p.lines >= setting('PLAYER_LINES', 300)) throw refuse(429, 'Daily limit reached');
+      d.lines++; p.lines++; remember();
+      return translate(text, lang);
+    };
+    // One that comes back unusable is kept as empty: it stays in English and isn't asked for again.
+    const keep = (s, to) => { kept[s] = usable(s, to, lang) ? to : ''; };
+    try {
+      for (const group of groups) {
+        const back = (await ask(group.join('\n'))).split(/\n+/).map((x) => x.trim());
+        if (back.length === group.length) group.forEach((s, i) => keep(s, back[i]));
+        else for (const s of group) keep(s, await ask(s));
+      }
+    } catch (e) { console.error(`Words failed: ${TONGUES[lang].name}. ${why(e)}`); }
+    await mkdir(CACHE, { recursive: true });
+    await writeFile(file + '.part', JSON.stringify(kept));
+    await rename(file + '.part', file);
+    return kept;
+  }
+}
+
 // One excuse. Sends a line of JSON as each step finishes, so the game can react before the voice is ready.
 // Nothing the player says is kept or logged here.
 async function talk(req, res) {
@@ -212,6 +251,8 @@ export const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_
     if (path === '/api/health') return json(res, 200, { sarvam: hasKey() });
     const m = path.match(/^\/api\/line\/(\w{1,20})\/(\w{1,20})\/(\d{1,3})$/);
     if (m) return await fixedLine(req, res, m[1], m[2], +m[3]);
+    const w = path.match(/^\/api\/words\/(\w\w)$/);
+    if (w) return await words(req, res, w[1]);
     const k = path.match(/^\/api\/mood\/(\w\w-IN)\/(\w{1,20})\/([mf])$/);
     if (k) return await moodLine(req, res, k[1], k[2], k[3]);
     await page(req, res, path);
