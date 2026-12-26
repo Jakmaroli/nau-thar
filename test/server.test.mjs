@@ -17,6 +17,7 @@ before(async () => {
       '/speech-to-text': { transcript: said, language_code: 'en-IN' },
       '/v2/systemone': { answers: { belief: { score: scores.belief }, hurt: { noul: scores.hurt }, excuse: { noul: scores.excuse } } },
       '/v1/chat/completions': { choices: [{ message: { content: JSON.stringify({ say: answers || COW[(body.match(/ONE spoken (\w+)/) || [])[1]] || 'गाय?', roman: 'Gaay?', english: 'A cow?' }) } }] },
+      '/translate': { translated_text: req.url === '/translate' && translated(body) },
       '/text-to-speech': { audios: [Buffer.from('mp3').toString('base64')] },
     }[req.url];
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(out));
@@ -32,6 +33,7 @@ before(async () => {
 });
 after(() => { fake.close(); server.close(); });
 const COW = { Kannada: 'ಹಸುನಾ?', Tamil: 'மாடா?', Bengali: 'গরু?' };
+const translated = (body) => { const { input } = JSON.parse(Buffer.from(body, 'latin1').toString()); return input.split('\n').map((l) => (l === 'Go lower' ? 'Go lower' : 'ಪದ ' + l.length)).join('\n'); };
 let person = 0; // each test talks as a different player
 const post = (body, headers = {}) => fetch(base + '/api/talk', { method: 'POST', body, headers: { 'x-forwarded-for': `10.0.0.${++person}`, ...headers } });
 const talk = async (body) => { calls = []; return (await (await post(JSON.stringify(body))).text()).trim().split('\n').map((l) => JSON.parse(l)); };
@@ -172,4 +174,27 @@ test('the page may only talk to its own server', async () => {
   const r = await fetch(base + '/');
   assert.match(r.headers.get('content-security-policy'), /default-src 'self'/);
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+});
+
+test('the longer words are translated once, and an unusable one stays in English', async () => {
+  const get = (lang) => fetch(`${base}/api/words/${lang}`, { headers: { 'x-forwarded-for': '10.9.0.1' } });
+  calls = [];
+  const all = await (await get('kn')).json();
+  assert.match(all['Lift your hips'], /^ಪದ/);
+  assert.ok(!('Go lower' in all));
+  const sent = calls.filter((c) => c.url === '/translate').map((c) => JSON.parse(Buffer.from(c.body, 'latin1').toString()));
+  assert.ok(sent.length > 1 && sent.every((b) => b.input.length <= 1000 && b.model === 'mayura:v1' && b.target_language_code === 'kn-IN'));
+  calls = [];
+  assert.deepEqual(await (await get('kn')).json(), all);
+  assert.equal(calls.length, 0);
+  assert.equal((await get('en')).status, 404);
+  assert.equal((await get('xx')).status, 404);
+  // Kannada sent back for Tamil is not shown
+  assert.deepEqual(await (await get('ta')).json(), {});
+});
+test('an answer in English has no second caption', async () => {
+  answers = 'A cow? In your room?';
+  const r = await talk({ text: 'cow in my room', lang: 'en' });
+  answers = null;
+  assert.deepEqual(r.find((x) => x.step === 'line').line, { say: 'A cow? In your room?', rom: 'A cow? In your room?', en: '' });
 });

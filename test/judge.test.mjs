@@ -81,27 +81,27 @@ test('the ear cuts out one spoken piece and skips a clap', () => {
   assert.equal(new DataView(w.buffer).getUint32(24, true), 16000);
 });
 
-const SCRIPT = { hi: 'Devanagari', mr: 'Devanagari', bn: 'Bengali', gu: 'Gujarati', pa: 'Gurmukhi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', od: 'Oriya' };
-test('the coach has every line in all ten languages, each in its own script', () => {
-  assert.equal(CODES.length, 10);
-  assert.equal(CAST.bhima.count.length, 200);
+const SCRIPT = { hi: 'Devanagari', mr: 'Devanagari', bn: 'Bengali', gu: 'Gujarati', pa: 'Gurmukhi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', od: 'Oriya', en: 'Latin' };
+test('the coach has every line in all eleven languages, each in its own script', () => {
+  assert.equal(CODES.length, 11);
+  assert.equal(CAST.bhima.count.length, 220);
   CODES.forEach((t, i) => {
     const own = new RegExp(`^[\\p{Script=${SCRIPT[t]}}\\u0964\\u200c\\u200d\\s\\p{P}]+$`, 'u');
     const said = [...[...Object.keys(TIPS), 'hmm'].map((k) => CAST.bhima[k][i]), ...CAST.bhima.count.slice(i * 20, i * 20 + 20)];
     assert.equal(said.length, 34);
-    for (const l of said) { assert.match(l.say, own); assert.equal(l.lang, TONGUES[t].code); assert.match(l.rom, /^[A-Z][A-Za-z\s\p{P}]*$/u, l.rom); assert.match(inHindi(l.say), /^[\u0900-\u097F\s\p{P}]+$/u); }
+    for (const l of said) { assert.match(l.say, own); assert.equal(l.lang, TONGUES[t].code); assert.match(l.rom, /^[A-Z][A-Za-z\s\p{P}]*$/u, l.rom); if (t !== 'en') assert.match(inHindi(l.say), /^[\u0900-\u097F\s\p{P}]+$/u); }
     assert.equal(new Set(said.slice(14).map((l) => l.say)).size, 20, t);
-    for (const k of ['hurry', 'good']) for (const l of CAST.bhima[k].slice(i * 2, i * 2 + 2)) { assert.match(l.say, own); assert.equal(l.lang, TONGUES[t].code); assert.match(l.rom, /^[A-Z][A-Za-z\s\p{P}]*$/u); assert.ok(l.en); }
+    for (const k of ['hurry', 'good']) for (const l of CAST.bhima[k].slice(i * 2, i * 2 + 2)) { assert.match(l.say, own); assert.equal(l.lang, TONGUES[t].code); assert.match(l.rom, /^[A-Z][A-Za-z\s\p{P}]*$/u); assert.equal(!!l.en, t !== 'en'); }
     for (const [who, c] of Object.entries(CAST)) for (const k of ['hurry', 'climb', 'good', 'hmm']) {
       if (!c[k]) continue;
       const each = c[k].length / CODES.length;
       assert.equal(each, ['hurry', 'good'].includes(k) ? 2 : 1, `${who} ${k}`);
-      for (const l of c[k].slice(i * each, (i + 1) * each)) { assert.match(l.say, own); assert.equal(l.lang, TONGUES[t].code); assert.match(l.rom, /^[A-Z][A-Za-z\s\p{P}]*$/u, l.rom); assert.ok(l.en); }
+      for (const l of c[k].slice(i * each, (i + 1) * each)) { assert.match(l.say, own); assert.equal(l.lang, TONGUES[t].code); assert.match(l.rom, /^[A-Z][A-Za-z\s\p{P}]*$/u, l.rom); assert.equal(!!l.en, t !== 'en'); }
     }
     const answer = (text, used) => judgeExcuse(text, new Set(used), null, undefined, t).line, kinds = ['mom is calling', 'I need water', 'monkey in the kitchen', 'cow in my room', 'exam tomorrow', 'I am hungry now', 'my chai is cold', 'a ghost stole my socks', 'tired', 'hello', 'I am in pain'].map((x) => answer(x));
     kinds.push(answer('mom is calling', ['family']));
     assert.equal(new Set(kinds.map((l) => l.say)).size, 12, t);
-    for (const l of kinds) { assert.match(l.say, own); assert.ok(l.rom && l.en); }
+    for (const l of kinds) { assert.match(l.say, own); assert.ok(l.rom); assert.equal(!!l.en, t !== 'en'); }
   });
   for (const [who, c] of Object.entries(CAST)) if (who !== 'bhima') assert.equal(new Set([...c.hurry, ...c.climb, ...c.good].map((l) => l.say)).size >= 45, true, who);
 });
@@ -142,7 +142,7 @@ test('the lines with captions written by hand cover every kind of excuse', () =>
     const say = (x, used, earlier) => judgeExcuse(x, new Set(used), null, new Set(earlier), t).line;
     const lines = [say('mom is calling'), say('I need water'), say('monkey in the kitchen'), say('cow in my room'), say('exam tomorrow'), say('I am hungry now'), say('my chai is cold'), say('a ghost stole my socks'), say('tired'), say('hello'), say('mom is calling', ['family']), say('mom is calling', [], ['family']), judgeExcuse('', new Set(), 'shaky', undefined, t).line];
     assert.equal(new Set(lines.map((l) => l.say)).size, 13, t);
-    for (const l of lines) { assert.match(l.say, script[t]); assert.ok(l.rom && l.en); }
+    for (const l of lines) { assert.match(l.say, script[t]); assert.ok(l.rom); assert.equal(!!l.en, t !== 'en'); }
   }
   assert.match(judgeExcuse('my knee hurts', new Set(), null, new Set(), 'ta').line.en, /Rest/);
 });
@@ -162,7 +162,7 @@ const EVERYDAY = {
 };
 test('everyday excuses are understood in all ten languages', () => {
   const kinds = ['family', 'water', 'animal', 'exam', 'food', 'lazy', 'pain'];
-  assert.deepEqual(Object.keys(EVERYDAY).sort(), [...CODES].sort());
+  assert.deepEqual(Object.keys(EVERYDAY).sort(), CODES.filter((t) => t !== 'en').sort());
   for (const t in EVERYDAY) EVERYDAY[t].forEach((s, i) => assert.equal(judgeExcuse(s, new Set(), null, undefined, t).cat, kinds[i], `${t} ${s}`));
 });
 test('"believe me" and "in front of me" are not about breathing', () => {
