@@ -4,6 +4,8 @@ export const dayKey = (d = new Date()) => [d.getFullYear(), String(d.getMonth() 
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const data = { days: [], excuses: [], ...load() };
 for (const k of ['days', 'excuses']) if (!Array.isArray(data[k])) data[k] = [];
+// Kuch Nahi can change which words are shown, so look again when you come back from it.
+export const reload = () => { const c = load().choice; if (c) data.choice = c; };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
 
 export function finishDay(today = dayKey()) {

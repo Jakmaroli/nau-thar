@@ -1,4 +1,4 @@
-// The ten Indian languages you can choose from. Everyone in the pyramid speaks the one you pick on the first page.
+// The ten Indian languages you can choose from, and English. Everyone in the pyramid speaks the one you pick on the first page.
 // Each language holds, in this order, the coach's tips, the answers to excuses, two short lines and the numbers one to twenty.
 export const TIPS = {
   lean: 'Chest up!', shallow: 'A bit lower!', caving: 'Knees out!', half: 'Arms all the way up!', short: 'Bend your knee more!',
@@ -32,6 +32,7 @@ export const CHEERS = {
     'Vegam! Ente thol poyi!|Njaan manushyanaanu, mathilalla!|Adipoli!|Kollaam! Ingane thanne!'],
   od: ['ଶୀଘ୍ର କର! ମୋ କାନ୍ଧ ଗଲା!|ମୁଁ ମଣିଷ, କାନ୍ଥ ନୁହେଁ!|ବହୁତ ବଢ଼ିଆ!|ସାବାସ୍! ଏମିତି କର!',
     'Shighra kara! Mo kandha gala!|Mu manisha, kantha nuhe!|Bahut badhia!|Sabaas! Emiti kara!'],
+  en: ["Hurry! There goes my shoulder!|I'm a man, not a wall!|Superb!|Bravo! Just like that!", "Hurry! There goes my shoulder!|I'm a man, not a wall!|Superb!|Bravo! Just like that!"],
 };
 const T = (code, name, script, tips, replies, hurt, hmm, numbers) => ({ code, name, script, tips: tips?.split('|'), replies: replies?.split('|'), hurt, hmm, numbers: numbers.split(' ') });
 export const TONGUES = {
@@ -81,6 +82,11 @@ export const TONGUES = {
     'ଘର ଲୋକ ଡାକୁଛନ୍ତି? ଆଗେ ତାଙ୍କ କଥା ଶୁଣ!|ପାଣି ପିଇନିଅ, ଆମେ ଠିଆ ହୋଇଛୁ।|ଜନ୍ତୁ? ଘରେ? ଯାଅ, ଦେଖ!|ଗାଈ? ଘର ଭିତରେ? ଯାଅ, ଦେଖ!|ପରୀକ୍ଷା ଅଛି, ଆଉ ତୁମେ ଏଠି?|ଆଗେ ଖାଇବା! ଶୀଘ୍ର ଆସ।|ଚା ଥଣ୍ଡା ହେବାକୁ ଦିଅନି!|ଏଇଟା ପ୍ରଥମ ଥର ଶୁଣିଲି!|ଥକିଗଲ? ମୋ ଉପରେ ସମସ୍ତେ ଠିଆ ହୋଇଛନ୍ତି!|ଏ ବାହାନା ପୁରୁଣା ହୋଇଗଲା!|ଗତ ଥର ବି ଏଇଆ କହିଥିଲ!|ବାହାନା ବି ଆସେନି?|ହଉ, ଟିକିଏ ସମୟ ମାତ୍ର!',
     'ରୁହ! ବିଶ୍ରାମ ନିଅ, ଖେଳ ପରେ।', 'ହଁ... ସତରେ?',
     'ଏକ ଦୁଇ ତିନି ଚାରି ପାଞ୍ଚ ଛଅ ସାତ ଆଠ ନଅ ଦଶ ଏଗାର ବାର ତେର ଚଉଦ ପନ୍ଦର ଷୋହଳ ସତର ଅଠର ଉଣେଇଶ କୋଡ଼ିଏ'),
+  en: T('en-IN', 'English', 'Latin letters',
+    'Lost something on the floor? Chest up!|Half a squat? Half a pyramid! Go lower!|Knees out! Out!|Are you flying a kite? Arms all the way up!|Is that it? Bend your knee more!|Looking for your slippers? Chest up!|Such a tiny step? Make it longer!|The floor does not bite! Go lower!|Why is there a swing in the middle? Hips up!|Have you put up a tent? Hips down!|That was only a sit-up! Feet back, all the way to a plank!|Turn side on to the camera!|One hand will not break the pot! Both hands!',
+    "Family is calling? Listen to them first!|Drink some water, we're standing here.|An animal? In the house? Go and look!|A cow? Inside? Go and look!|You have an exam, and you're here?|Food first! Come back soon.|Don't let your tea go cold!|Never heard that one before!|Tired? Everyone is standing on me!|That excuse is old now!|You said the same thing last time!|You can't even make an excuse?|Fine, but only for a moment!",
+    'Stop! Rest, the game can wait.', 'Hmm... is that so?',
+    'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'),
 };
 export const CODES = Object.keys(TONGUES);
 
@@ -100,6 +106,7 @@ const VOWELS = { अ: 'a', आ: 'aa', इ: 'i', ई: 'ee', उ: 'u', ऊ: 'oo', 
 const SIGNS = { '\u093E': 'aa', '\u093F': 'i', '\u0940': 'ee', '\u0941': 'u', '\u0942': 'oo', '\u0943': 'ri', '\u0945': 'e', '\u0947': 'e', '\u0948': 'ai', '\u0949': 'o', '\u094B': 'o', '\u094C': 'au' };
 const NUKTA = { '\u095B': 'ज\u093C', '\u095C': 'ड\u093C', '\u095D': 'ढ\u093C', '\u095F': 'य\u093C' };
 export function roman(text, code) {
+  if (code === 'en') return text[0].toUpperCase() + text.slice(1);
   // a Malayalam word that ends in a bare consonant ends in a short u
   let s = inHindi((code === 'ml' ? text.replace(/\u0D4D(?=[\s\p{P}]|$)/gu, '\u0D41') : text).normalize('NFC')).replaceAll('\u0964', '.');
   for (const k in NUKTA) s = s.replaceAll(NUKTA[k], k);

@@ -124,8 +124,8 @@ export function togo(plan, stage, left) {
 }
 export const say = (move, n) => `${n} ${MOVES[move].unit[n === 1 ? 0 : 1]}`;
 export const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
-export function total(plan) {
+export function total(plan, words = (all) => list(all.map(([m, n]) => say(m, n)))) {
   const sum = new Map();
   for (const [m, n] of plan) if (m !== 'reach') sum.set(m, (sum.get(m) || 0) + n);
-  return list([...sum].map(([m, n]) => say(m, n)));
+  return words([...sum]);
 }

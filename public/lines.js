@@ -20,7 +20,8 @@ const HINDI = {
   side: 'कैमरे को साइड से दिखाओ!',
   bend: 'एक हाथ से मटकी नहीं टूटेगी! दोनों हाथ!',
 };
-const line = (t, say, en) => ({ say, rom: roman(say, t), en, lang: TONGUES[t].code });
+// an English line needs no meaning under it
+const line = (t, say, en) => ({ say, rom: roman(say, t), en: t === 'en' ? '' : en, lang: TONGUES[t].code });
 const BHIMA = ["Hurry! My shoulder's gone!", "I'm a man, not a wall!", 'Superb!', 'Bravo! Just like that!'];
 // What the coach says in the language you chose, in the order of CODES. hurry and good hold two for each language. count holds one to twenty for each language in turn:
 // how many are left, called out because you are too far away to read.
@@ -39,7 +40,7 @@ function crew(who) {
   return { hurry: all([0, 1]), climb: all([2]), good: all([3, 4]), hmm: HMM };
 }
 
-// Bulbul's speakers can speak all ten languages, so everyone keeps one voice.
+// Bulbul's speakers can speak all eleven languages, so everyone keeps one voice.
 export const CAST = {
   bhima: {
     name: 'Bhima', row: 0, lang: 'hi-IN', speaker: 'anand', pitch: 0.65,

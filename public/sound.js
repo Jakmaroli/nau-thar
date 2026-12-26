@@ -88,7 +88,9 @@ export function speak(who, kind, n) {
 }
 // Every way this device could say a line, best first: a voice for the language, then a Hindi one, then an English one reading Latin letters.
 export function ways(voices, { say, rom }, lang) {
-  const find = (l) => voices.find((v) => v.lang.toLowerCase().startsWith(l)), own = find(lang === 'od-IN' ? 'or' : lang.slice(0, 2)), hi = find('hi'), en = find('en-in') || find('en_in') || find('en');
+  const find = (l) => voices.find((v) => v.lang.toLowerCase().startsWith(l)), hi = find('hi'), en = find('en-in') || find('en_in') || find('en');
+  if (lang === 'en-IN') return en ? [{ text: say, voice: en }] : voices.length ? [] : [{ text: say, lang }];
+  const own = find(lang === 'od-IN' ? 'or' : lang.slice(0, 2));
   // some phones never list their voices, but still speak when asked for a language
   if (!voices.length) return [{ text: say, lang }, { text: inHindi(say), lang: 'hi-IN' }, ...(rom ? [{ text: rom, lang: 'en-IN' }] : [])];
   return [own && { text: say, voice: own }, hi && hi !== own && { text: inHindi(say), voice: hi }, en && rom && { text: rom, voice: en }].filter(Boolean);

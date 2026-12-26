@@ -1,4 +1,4 @@
-// What Manju, Selvi, Bhola and Pinky shout, in the ten languages. For each of them, in this order:
+// What Manju, Selvi, Bhola and Pinky shout, in the ten languages. In English they say the meanings. For each of them, in this order:
 // two to hurry you, one when they have climbed up, two to cheer.
 export const SHOUTERS = ['manju', 'selvi', 'bhola', 'pinky'];
 export const MEANINGS = [
@@ -65,4 +65,5 @@ export const SHOUTS = {
     ଶୀଘ୍ର! ମୋ ଗୋଡ଼ ଥରୁଛି!|ଆଉ କେତେ ସମୟ? ମୁଁ ଥକିଗଲି!|ମୁଁ ଆସିଗଲି! କେହି ହଲନି!|ସୁପର!|ହଁ, ଠିକ୍ ଏମିତି!
     କଣ, ଶୋଇପଡ଼ିଲ କି?|ସାବଧାନ! ସବୁ ହଲୁଛି!|ଦେଖ, ମୁଁ ବି ଆସିଗଲି! ସାବଧାନ!|ବାଃ! କମାଲ କରିଦେଲ!|ବଢ଼ିଆ! ଲାଗିଥାଅ!
     ଏଠୁ ପୂରା ମୁମ୍ବାଇ ହଲୁଛି!|ହାଣ୍ଡି ସାମ୍ନାରେ ଅଛି! ରୁହନି!|ମୁଁ ଆସିଗଲି! ସମସ୍ତେ ଧରିଥାଅ!|ଆଉ ଗୋଟିଏ! ଆଉ ଗୋଟିଏ!|ସାବାସ୍! ରୁହନି!`),
+  en: MEANINGS,
 };
