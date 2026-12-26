@@ -5,6 +5,8 @@ import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
@@ -16,6 +18,8 @@ if (existsSync(join(ROOT, '.env')))
 
 const { hear, weigh, reply, speak, translate, usable } = await import('./sarvam.mjs');
 const { LONG } = await import('./long.mjs');
+const { hearOffer } = await import('../public/bargain.js');
+const { callsFriend } = await import('../public/friend.js');
 const { ANSWERERS, CAST, judgeExcuse, isPain, verdictFrom } = await import('../public/lines.js');
 const { VERSION } = await import('../public/version.js');
 const { CITY, MOODS, SPEAKERS, script } = await import('../public/kuch-nahi/lines.js');
@@ -69,8 +73,12 @@ function today() {
 }
 // Kept on disk too, so a restart doesn't hand out a fresh allowance.
 const remember = () => mkdir(CACHE, { recursive: true }).then(() => writeFile(COUNT, JSON.stringify(day))).catch(() => {});
-// Behind a proxy every player seems to come from the same address, unless TRUST_PROXY=1 says to believe its header.
-const addressOf = (req) => (process.env.TRUST_PROXY === '1' && String(req.headers['x-forwarded-for'] || '').split(',').at(-1).trim()) || req.socket.remoteAddress || '';
+// Behind a proxy every player seems to come from the same address, unless TRUST_PROXY says which header to believe.
+// 1: the last address the proxy added. cloudflare: hosts such as Render, where Cloudflare sits in front and the last address is Render's own.
+function addressOf(req) {
+  const trust = process.env.TRUST_PROXY, last = String(req.headers['x-forwarded-for'] || '').split(',').at(-1).trim();
+  return (trust === 'cloudflare' && String(req.headers['cf-connecting-ip'] || '')) || (trust === '1' && last) || req.socket.remoteAddress || '';
+}
 function player(req) {
   today();
   const id = addressOf(req), p = players.get(id) || { talks: 0, lines: 0, recent: [] };
@@ -189,6 +197,9 @@ async function talk(req, res) {
     if (!text) return;
     const local = judgeExcuse(text, new Set(list(body.cats)), null, undefined, lang);
     if (isPain(text)) return send({ step: 'verdict', verdict: 'pain' }), await voice(local.line, 'bhima');
+    if (callsFriend(text)) return; // the page swaps the players
+    // "only five more" is an offer, not an excuse, and the page does the bargaining
+    if (hearOffer(text, { haggling: body.how?.haggling === true, timed: body.how?.timed === true })) return;
     let verdict = local.verdict;
     try {
       const w = await weigh(text, used);
@@ -224,6 +235,13 @@ async function talk(req, res) {
   }
 }
 
+// Packed copies of the larger files, so a phone has less to download. Each is packed once and kept in memory.
+const PACK = new Set(['.html', '.js', '.css', '.wasm', '.data']), packed = new Map(), zip = promisify(gzip);
+function pack(file, tag) {
+  if (packed.get(file)?.tag !== tag) packed.set(file, { tag, body: readFile(file).then((b) => zip(b)).catch((e) => { packed.delete(file); throw e; }) });
+  return packed.get(file).body;
+}
+
 // Only what is inside public/ is ever served, and never a hidden file.
 async function page(req, res, path) {
   let file;
@@ -231,9 +249,15 @@ async function page(req, res, path) {
   const inside = file.startsWith(PUBLIC + sep) && !file.includes('\0') && !file.slice(PUBLIC.length).includes(sep + '.');
   const s = inside && (await stat(file).catch(() => null));
   if (!s || !s.isFile()) return json(res, 404, { error: 'Not found' });
-  const tag = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`, head = { 'Cache-Control': 'no-cache', ETag: tag };
-  if (req.headers['if-none-match'] === tag) return res.writeHead(304, head).end();
-  res.writeHead(200, { ...head, 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Content-Length': s.size });
+  const tag = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`, squeeze = PACK.has(extname(file)) && s.size > 1000, head = { 'Cache-Control': 'no-cache', ETag: tag, ...(squeeze && { Vary: 'Accept-Encoding' }) };
+  // a proxy that packs a file itself marks the tag with W/
+  if (req.headers['if-none-match']?.replace(/^W\//, '') === tag) return res.writeHead(304, head).end();
+  head['Content-Type'] = TYPES[extname(file)] || 'application/octet-stream';
+  if (squeeze && /\bgzip\b/.test(req.headers['accept-encoding'])) {
+    const body = await pack(file, tag);
+    return res.writeHead(200, { ...head, 'Content-Encoding': 'gzip', 'Content-Length': body.length }).end(req.method === 'HEAD' ? undefined : body);
+  }
+  res.writeHead(200, { ...head, 'Content-Length': s.size });
   if (req.method === 'HEAD') return res.end();
   const data = createReadStream(file).on('error', () => res.destroy());
   res.on('close', () => data.destroy());

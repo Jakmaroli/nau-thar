@@ -96,6 +96,21 @@ test('one player cannot send more than ten a minute', async () => {
   for (let i = 0; i < 14; i++) { const r = await post(JSON.stringify({ text: 'a cow is in my room' }), one); codes.push(r.status); await r.text(); }
   assert.deepEqual([codes.filter((c) => c === 200).length, codes.filter((c) => c === 429).length], [10, 4]);
 });
+test('behind Cloudflare players are told apart by its own header, not by the last proxy', async () => {
+  process.env.TRUST_PROXY = 'cloudflare';
+  const from = (ip) => post(JSON.stringify({ text: 'a cow' }), { 'x-forwarded-for': `${ip}, 10.1.1.1`, 'cf-connecting-ip': ip });
+  try {
+    const all = [];
+    for (let i = 0; i < 11; i++) all.push((await from('1.2.3.4')).status);
+    assert.deepEqual([all[9], all[10], (await from('1.2.3.5')).status], [200, 429, 200]);
+  } finally { process.env.TRUST_PROXY = '1'; }
+});
+test('large files travel packed and arrive whole', async () => {
+  const raw = await (await fetch(base + '/three.min.js', { headers: { 'accept-encoding': 'identity' } })).text(), r = await fetch(base + '/three.min.js');
+  assert.equal(r.headers.get('content-encoding'), 'gzip');
+  assert.equal(await r.text(), raw);
+  assert.equal((await fetch(base + '/three.min.js', { headers: { 'if-none-match': 'W/' + r.headers.get('etag') } })).status, 304);
+});
 test('a wrong limit in .env falls back instead of switching the limit off', async () => {
   process.env.DAILY_TALKS = '1';
   assert.equal((await post(JSON.stringify({ text: 'hello there my friend' }))).status, 429);

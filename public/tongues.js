@@ -100,41 +100,73 @@ export const inHindi = (text) => text
   .replace(/[\u0980-\u0D7F]/g, (c) => String.fromCharCode(0x900 + ((c.charCodeAt(0) - 0x900) % 0x80)))
   .replace(/[\u090E\u0912\u0946\u094A\u0929\u0931\u0934\u0956\u0957]/g, (c) => ODD[c]);
 
-// The same line in Latin letters, for the speech bubble.
-const LETTERS = { क: 'k', ख: 'kh', ग: 'g', घ: 'gh', ङ: 'n', च: 'ch', छ: 'chh', ज: 'j', झ: 'jh', ञ: 'n', ट: 't', ठ: 'th', ड: 'd', ढ: 'dh', ण: 'n', त: 't', थ: 'th', द: 'd', ध: 'dh', न: 'n', प: 'p', फ: 'ph', ब: 'b', भ: 'bh', म: 'm', य: 'y', र: 'r', ल: 'l', ळ: 'l', व: 'v', श: 'sh', ष: 'sh', स: 's', ह: 'h', '\u095B': 'z', '\u095C': 'r', '\u095D': 'rh', '\u095F': 'y' };
+// The same line in Latin letters, for the speech bubble, close to how people type it.
+// \u0978 is a Malayalam t that stays a t, \u0979 the zh of Tamil and Malayalam. A capital T or P is not softened.
+const LETTERS = { क: 'k', ख: 'kh', ग: 'g', घ: 'gh', ङ: 'n', च: 'ch', छ: 'chh', ज: 'j', झ: 'jh', ञ: 'n', ट: 't', ठ: 'th', ड: 'd', ढ: 'dh', ण: 'n', त: 't', थ: 'th', द: 'd', ध: 'dh', न: 'n', प: 'p', फ: 'ph', ब: 'b', भ: 'bh', म: 'm', य: 'y', र: 'r', ल: 'l', ळ: 'l', व: 'v', श: 'sh', ष: 'sh', स: 's', ह: 'h', '\u095B': 'z', '\u095C': 'd', '\u095D': 'dh', '\u095F': 'y', '\u0978': 'T', '\u0979': 'zh' };
 const VOWELS = { अ: 'a', आ: 'aa', इ: 'i', ई: 'ee', उ: 'u', ऊ: 'oo', ऋ: 'ri', ऍ: 'e', ए: 'e', ऐ: 'ai', ऑ: 'o', ओ: 'o', औ: 'au' };
 const SIGNS = { '\u093E': 'aa', '\u093F': 'i', '\u0940': 'ee', '\u0941': 'u', '\u0942': 'oo', '\u0943': 'ri', '\u0945': 'e', '\u0947': 'e', '\u0948': 'ai', '\u0949': 'o', '\u094B': 'o', '\u094C': 'au' };
 const NUKTA = { '\u095B': 'ज\u093C', '\u095C': 'ड\u093C', '\u095D': 'ढ\u093C', '\u095F': 'य\u093C' };
+const BENGALI = { '\u095C': 'r', '\u095D': 'rh', अ: 'o' };
+// What the letters alone get wrong. SCRIPT works on the language's own letters, MOVED on Hindi's.
+const HARD = 'ਖਘਛਝਠਢਥਧਫਭ', BARE = 'ਕਗਚਜਟਡਤਦਪਬ';
+const SCRIPT = {
+  bn: (s) => s.replace(/(েছ|ছিল|যাব)(?![\u0980-\u09FF])/g, '$1ো').replace(/ঁ(?=[ডট])/g, ''), // gechho, chhilo, jabo; dariye
+  pa: (s) => s.replace(/\u0A71(.)/g, (_, c) => (BARE[HARD.indexOf(c)] || c) + '\u0A4D' + c), // the sign for a doubled letter
+  ta: (s) => s.replace(/ற்ற/g, 'ட்ர').replace(/ன்ற/g, 'ன்ட்ர'),
+  ml: (s) => s.replace(/(?<![ശഷസഹ])\u0D4D(?=[\s\p{P}]|$)/gu, '\u0D41'), // a word that ends in a bare consonant ends in a short u
+};
+const MOVED = {
+  gu: (s) => s.replace(/\u0902(?![\u0900-\u097F])/g, ''),
+  ta: (s) => s.replace(/(?<![\u0900-\u097F])ञ/g, 'न\u094Dय'),
+  ml: (s) => s.replace(/ङ\u094Dङ/g, 'ङ\u094Dग').replace(/ञ\u094Dञ|(?<![\u0900-\u097F])ञ/g, 'न\u094Dज').replace(/न\u094Dर/g, 'न\u094D\u0978'),
+};
+// Words that everybody spells their own way.
+const USUAL = { naheen: 'nahi', yaheen: 'yahin', aseen: 'asin', vichch: 'vich', dosat: 'dost', lavakar: 'lavkar', jabaradast: 'jabardast', jabaradasta: 'jabardast', zabaradasat: 'zabardast', supar: 'super', supara: 'super', supaar: 'super', soopar: 'super', sooppar: 'super', chooppar: 'suPer', mun: 'mu', taraph: 'taraf', phon: 'phone', egjaam: 'exam', tee: 'tea' };
+const HINDI = { mainne: 'maine', men: 'mein', ham: 'hum', yah: 'yeh', vo: 'wo', vahee: 'wahi', kyon: 'kyun', donon: 'dono', gae: 'gaye', nae: 'naye', karen: 'karein', oopar: 'upar', jaanavar: 'jaanwar', sirph: 'sirf', skvaat: 'squat', piraamid: 'pyramid', plaink: 'plank', saaid: 'side', kaimre: 'camera' };
+const SHORT = { aa: 'a', ee: 'i', oo: 'u' };
 export function roman(text, code) {
   if (code === 'en') return text[0].toUpperCase() + text.slice(1);
-  // a Malayalam word that ends in a bare consonant ends in a short u
-  let s = inHindi((code === 'ml' ? text.replace(/\u0D4D(?=[\s\p{P}]|$)/gu, '\u0D41') : text).normalize('NFC')).replaceAll('\u0964', '.');
+  text = text.normalize('NFC');
+  let s = inHindi((SCRIPT[code]?.(text) ?? text).replace(/[\u0BB4\u0D34]/g, '\u0979')).replaceAll('\u0964', '.');
   for (const k in NUKTA) s = s.replaceAll(NUKTA[k], k);
   s = s.replaceAll('स\u093C', 'श').replaceAll('\u093C', '');
-  // Malayalam sounds that the plain letters miss
-  if (code === 'ml') s = s.replace(/ङ\u094Dङ/g, 'ङ\u094Dग').replace(/(?<![\u0900-\u097F])ञ/g, 'न\u094Dज').replace(/न\u094Dर/g, 'न\u094Dट');
+  s = MOVED[code]?.(s) ?? s;
   const quiet = ['hi', 'mr', 'gu', 'pa', 'bn'].includes(code), own = code === 'bn' ? 'o' : 'a';
   const out = s.replace(/[\u0900-\u0963\u0966-\u097F]+/g, (word) => {
     // [consonant, vowel] pairs; '*' is the vowel a letter has when none is written
     const p = [];
-    for (const c of word) {
-      if (LETTERS[c]) p.push([LETTERS[c], '*']);
-      else if (VOWELS[c]) p.push(['', VOWELS[c]]);
+    [...word].forEach((c, i) => {
+      if (LETTERS[c]) p.push([(code === 'bn' && BENGALI[c]) || LETTERS[c], '*']);
+      else if (VOWELS[c]) p.push(['', (code === 'bn' && BENGALI[c]) || VOWELS[c]]);
       else if (SIGNS[c] && p.length) p.at(-1)[1] = SIGNS[c];
       else if (c === '\u094D' && p.length) p.at(-1)[1] = '';
-      else if ('\u0901\u0902'.includes(c) && p.length) p.push(['n', '']);
-    }
-    const n = p.length;
-    if (['te', 'kn', 'ml'].includes(code) && word.endsWith('\u0902')) p[n - 1][0] = 'm';
+      else if (c === '\u0903' && p.length) p.push(['h', '']);
+      // at the end of a Marathi word the dot is a spoken a: jhaala, dukhtay
+      else if (code === 'mr' && c === '\u0902' && p.length > 1 && p.at(-1)[1] === '*' && /^य?$/.test(word.slice(i + 1))) p.at(-1)[1] = 'a';
+      else if ('\u0901\u0902'.includes(c) && p.length) p.push(['n', '', 'nose']);
+    });
+    const n = p.length, last = p[n - 1];
+    if (['te', 'kn', 'ml'].includes(code) && word.endsWith('\u0902')) last[0] = 'm';
     if (quiet) for (let i = n - 1; i > 0; i--) {
       if (p[i][1] !== '*') continue;
-      const end = i === n - 1, before = p[i - 1][1];
-      if (end ? before || i > 1 : before && p[i + 1][0] && p[i + 1][1] && i + 1 < n && p[i + 1][1] !== '*') p[i][1] = '';
+      const end = i === n - 1, before = p[i - 1][1] || p[i - 1][2];
+      // Bengali keeps the vowel after two joined letters: shokto
+      if (end ? before || (i > 1 && code !== 'bn') : before && p[i + 1][0] && p[i + 1][1] && i + 1 < n && p[i + 1][1] !== '*') p[i][1] = '';
     }
-    const w = p.map(([c, v]) => c + (v === '*' ? own : v)).join('').replace(/([aeiou])oo/g, '$1u');
-    return code === 'bn' ? w.replace(/aa/g, 'a') : w;
+    const join = () => p.map(([c, v]) => c + (v === '*' ? own : v)).join('').replace(/([aeiou])oo/g, '$1u');
+    const whole = join(), usual = (code === 'hi' && HINDI[whole]) || USUAL[whole];
+    if (usual) return usual;
+    // a long vowel at the end of a word is typed short: bhi, tha, tu
+    if ((quiet || code === 'od') && (n > 1 || last[0])) last[1] = SHORT[last[1]] ?? last[1];
+    if (code === 'pa' && word.endsWith('\u0942\u0902')) { p.pop(); p.at(-1)[1] = 'u'; } // nu
+    if (code === 'gu' && word === 'ज') return 'j';
+    return code === 'bn' ? join().replace(/aa/g, 'a').replace(/oo$/, 'o') : join();
   });
   // Tamil and Malayalam write k, ch, t and p, and say g, j, d and b after n and m
-  const soft = ['ta', 'ml'].includes(code) ? out.replace(/nk/g, 'ng').replace(/nch/g, 'nj').replace(/nt/g, 'nd').replace(/mp/g, 'mb').replace(/([aeiou])t([aeiou])/g, '$1d$2') : out.replace(/eee/g, 'iye');
-  return soft.replace(/n(?=[pbm])/g, 'm').replace(/aaa+/g, 'aa').replace(/\bmumba(ee|ai|i)/gi, 'Mumbai').replace(/(^|[.!?] +)([a-z])/g, (_, a, b) => a + b.toUpperCase());
+  let soft = ['ta', 'ml'].includes(code) ? out.replace(/nk/g, 'ng').replace(/nch/g, 'nj').replace(/nt/g, 'nd').replace(/mp/g, 'mb').replace(/([aeiou])t(?=[aeiou])/g, '$1d') : out.replace(/ee(?=[ea])/g, 'iy');
+  // Tamil also says s for a lone ch, and g and b between vowels: sari, mirugam, sabaash. Nanba keeps its n.
+  if (code === 'ta') soft = soft.replace(/(?<!ch|t|n)ch(?!ch|\b)/g, 's').replace(/([aeiou])k(?=[aeiou])/g, '$1g').replace(/([aeiou])p(?=[aeiou])/g, '$1b').replace(/np/g, 'nb');
+  return soft.replace(code === 'ta' ? /n(?=m)/g : /n(?=[pbm])/g, 'm').replace(/[TP]/g, (c) => c.toLowerCase()).replace(/chchh?/g, 'cch').replace(/aaa+/g, 'aa')
+    .replace(/“[^”]*”/g, '“Kuch Nahi”') // the only name in these quotes
+    .replace(/\bmumba(ee|ai|i)/gi, 'Mumbai').replace(/(^|[.!?] +)([a-z])/g, (_, a, b) => a + b.toUpperCase());
 }

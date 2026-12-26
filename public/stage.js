@@ -16,7 +16,7 @@ const ease = (a, b, k, d) => a + (b - a) * (1 - Math.exp(-k * d));
 // headroom: pixels of sky kept free at the top. skip: move without drawing, for tests.
 // rows: tiers standing. bend: squat depth. lift: arms raised. wob: how much it shakes. joy: seconds of cheering left.
 export const s = { rows: 1, bend: 0, lift: 0, wob: 0, joy: 0, close: true, headroom: 0, train: false, skip: false, strip: false };
-export const coach = { on: false, kind: 'lean', move: 'squat', rects: [] }; // kind null shows only the right form
+export const coach = { on: false, kind: 'lean', move: 'squat', rects: [], at: null, friend: false }; // kind null shows only the right form, at sets how far into the move it is, friend shows the second player
 export const view = { rect: null };
 
 const A = painting();
@@ -227,6 +227,22 @@ function drawPainting(r, h, d) {
   gl.render(A.S, cam);
 }
 
+// The painting alone, as a picture of this size. Call it just before tick, which puts the page back.
+export function snapshot(w, h) {
+  const H = Math.max(11.7, (4.9 * h) / w), y = H / 2 - 1.4;
+  gl.setPixelRatio(1); gl.setSize(w, h, false);
+  gl.setScissorTest(false); gl.setViewport(0, 0, w, h); gl.setClearColor(0x000000, 0); gl.clear();
+  cam.aspect = w / h;
+  cam.position.set(0, y, H / 2 / Math.tan((13 * PI) / 360));
+  cam.lookAt(0, y, 0);
+  cam.updateProjectionMatrix();
+  gl.render(A.S, cam);
+  const out = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  out.getContext('2d').drawImage(cv, 0, 0);
+  lw = lh = 0;
+  return out;
+}
+
 // The page's own figures. With a fault there are two windows, the mistake and the right way; otherwise one.
 const cc = new T.PerspectiveCamera(22, 1, 0.1, 50);
 const stool = new T.Group();
@@ -242,13 +258,13 @@ const stool = new T.Group();
   C.S.add(stool);
 }
 function drawCoach(h) {
-  const u = still ? 0.45 : (t * 0.33) % 1, e = u < 0.38 ? u / 0.38 : u < 0.58 ? 1 : u < 0.92 ? 1 - (u - 0.58) / 0.34 : 0, w = e * e * (3 - 2 * e);
+  const u = still ? 0.45 : (t * 0.33) % 1, e = u < 0.38 ? u / 0.38 : u < 0.58 ? 1 : u < 0.92 ? 1 - (u - 0.58) / 0.34 : 0, w = coach.at ?? e * e * (3 - 2 * e);
   const move = coach.move === 'sit' ? SIT : MOVES[coach.move], front = coach.kind === 'caving' || ['raise', 'reach'].includes(coach.move), low = move.wide, big = coach.move === 'burpee' || coach.move === 'lunge';
   coach.rects.forEach((r, n) => {
-    const i = coach.kind && n === 0 ? 0 : 1;
+    const wrong = coach.kind && n === 0, i = wrong || coach.friend ? 0 : 1;
     C.m.forEach((m, j) => (m.G.visible = j === i));
     stool.visible = coach.move === 'sit';
-    repose(C.m[i].g, move.pose(i ? 'good' : coach.kind, w), C.m[i].col);
+    repose(C.m[i].g, move.pose(wrong ? coach.kind : 'good', w), C.m[i].col);
     C.m[i].G.rotation.y = stool.rotation.y = front ? 0 : coach.move === 'sit' ? 0.7 : PI / 2 - 0.42;
     const asp = r.width / r.height, tall = low ? 1.05 : big ? 2.05 : coach.move === 'squat' ? 2.15 : coach.move === 'sit' ? 1.75 : 2.6, H = Math.max(tall, (low ? 2.1 : big ? 1.8 : 1.62) / asp), y = H * 0.41;
     cc.aspect = asp;

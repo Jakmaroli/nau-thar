@@ -13,7 +13,7 @@ const { MOVES } = await import('../public/moves.js');
 const { EXCUSES } = await import('../public/lines.js');
 
 const file = (f) => readFileSync(new URL('../public/' + f, import.meta.url), 'utf8');
-const CODE = ['main.js', 'index.html', 'kuch-nahi/index.html', 'moves.js', 'lines.js', 'kuch-nahi/main.js', 'plan.js'].map(file).join('\n').replaceAll("\\'", "'");
+const CODE = ['main.js', 'watch.js', 'index.html', 'kuch-nahi/index.html', 'moves.js', 'lines.js', 'kuch-nahi/main.js', 'plan.js'].map(file).join('\n').replaceAll("\\'", "'");
 const known = new Set([...LONG, ...written('hi').keys()]);
 
 test('each language has every button and step, with the same gaps', () => {

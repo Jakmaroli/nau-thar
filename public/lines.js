@@ -1,5 +1,8 @@
 // Who is in the pyramid, what they shout, and the scripted replies used when Sarvam is not connected.
 // say: spoken text. rom: what the bubble shows. en: the meaning.
+import { HAGGLE } from './bargain.js';
+import { KEPT } from './remember.js';
+import { SWAP } from './friend.js';
 import { CHEERS, CODES, KINDS, TIPS, TONGUES, roman } from './tongues.js';
 import { HINDI_CAPTIONS, MEANINGS, SHOUTERS, SHOUTS } from './shouts.js';
 
@@ -52,7 +55,7 @@ export const CAST = {
   pinky: { name: 'Pinky', row: 4, lang: 'hi-IN', speaker: 'ishita', pitch: 1.4, ...crew('pinky') },
 };
 
-export const EXCUSES = ['Mummy is calling', 'Cow in my room', 'Exam tomorrow', 'My chai is getting cold', "I'm just tired"];
+export const EXCUSES = ['Mummy is calling', 'Cow in my room', 'My chai is getting cold', "I'm just tired"];
 
 const PAIN = /\bpain(s|ed|ful|ing)?\b|\bhurt|\bcramp|\bdizz|\bfaint|\binjur|\bsprain|\bbreathe\b|breathless|\bchest\b|\bdard|chakkar|\bsaans|\bnovu|\bdukh|दर्द|दुख|चक्कर|चोट|साँस|सांस|வலி|மயக்க|ನೋವ|ನೋಯ|ತಲೆ ?ಸುತ್ತ|\bnoy[ty]|tale ?sutt|\bvalikk?[iu]|\bpira+t\b|\bbathat|\bnoppi|\bvedana|\bby?atha\b|\bdukhe\b|\bpeed\b|ব্যথা|ব্যাথা|মাথা ঘোর|দম বন্ধ|દુખ|દુઃખ|ચક્કર|(?<!વિ)શ્વાસ|ਦਰਦ|ਪੀੜ|ਚੱਕਰ|ਸਾਹ(?![\u0A00-\u0A7F])|నొప్పి|కళ్ళు తిరుగు|ఊపిరి|വേദന|വേദനി|തലകറ|(?<!വി)ശ്വാസ|ଯନ୍ତ୍ରଣା|ବିନ୍ଧ|ମୁଣ୍ଡ ବୁଲ|ନିଶ୍ୱାସ|मळमळ|पिरात|पिराता|बथत|बथता/i;
 export const isPain = (text) => PAIN.test(text || '');
@@ -130,6 +133,27 @@ const REPLY = {
 };
 const answers = Object.fromEntries(CODES.map((t) => [t, TONGUES[t].replies ? Object.fromEntries(Object.keys(KINDS).map((k, i) => [k, line(t, TONGUES[t].replies[i], KINDS[k])])) : REPLY[t]]));
 // Who can answer an excuse. Everyone speaks the language you chose.
+// The three who answer you also bargain with you. chai is Manju's answer in the sample round.
+for (const w of ['bhima', 'manju', 'selvi']) Object.assign(CAST[w], HAGGLE);
+// after the pot breaks: rest a little, with the train game
+const COOL = {
+  hi: 'शाबाश! अब बैठो, “कुछ नहीं” खेलो।',
+  bn: 'সাবাশ! এবার বসে “কুছ নহি” খেলো।',
+  mr: 'शाब्बास! आता बसा, “कुछ नहीं” खेळा.',
+  gu: 'શાબાશ! હવે બેસો, “કુછ નહીં” રમો.',
+  pa: 'ਸ਼ਾਬਾਸ਼! ਹੁਣ ਬੈਠੋ, “ਕੁਛ ਨਹੀਂ” ਖੇਡੋ।',
+  ta: 'சபாஷ்! உக்காந்து “குச் நஹி” விளையாடுங்க.',
+  te: 'శభాష్! ఇప్పుడు కూర్చుని “కుఛ్ నహీ” ఆడండి.',
+  kn: 'ಶಭಾಷ್! ಈಗ ಕೂತು “ಕುಛ್ ನಹೀ” ಆಡಿ.',
+  ml: 'കൊള്ളാം! ഇനി ഇരുന്ന് “കുഛ് നഹീ” കളിക്കൂ.',
+  od: 'ସାବାସ୍! ଏବେ ବସି “କୁଛ୍ ନହିଁ” ଖେଳ।',
+  en: 'Bravo! Now sit down and play Kuch Nahi.',
+};
+CAST.bhima.cool = CODES.map((t) => line(t, COOL[t], COOL.en));
+for (const w in KEPT) Object.assign(CAST[w], KEPT[w]); // what they remember when you come back
+CAST.bhima.call = SWAP.call; // two friends, one pyramid
+CAST.bhima.arrived = CAST.manju.arrived = SWAP.arrived;
+CAST.manju.chai = CODES.map((t) => ({ ...judgeExcuse('my chai is getting cold', undefined, null, undefined, t).line, lang: TONGUES[t].code }));
 export const ANSWERERS = ['bhima', 'manju', 'selvi'];
 
 export const REST = { great: 10, shaky: 5, bad: 0 };

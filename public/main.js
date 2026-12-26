@@ -1,6 +1,7 @@
 // The game: what you do on camera, what the pyramid does about it, and which page is showing.
 import * as W from './stage.js';
 import { MOVES } from './moves.js';
+import { answer, hearOffer, terms } from './bargain.js';
 import { ANSWERERS, CAST, EXCUSES, REST, isPain, judgeExcuse } from './lines.js';
 import { CODES, TONGUES } from './tongues.js';
 import * as Words from './words.js';
@@ -16,6 +17,10 @@ import { openMic } from './mic.js';
 import { openEye } from './eye.js';
 import { drawBorder } from './border.js';
 import { frame, niche } from './niche.js';
+import { ROUND, sample } from './watch.js';
+import { greeting } from './remember.js';
+import { callsFriend } from './friend.js';
+import { ART, toFile, victoryPicture } from './picture.js';
 
 const $ = (id) => document.getElementById(id);
 const pick = (n) => (Math.random() * n) | 0;
@@ -32,6 +37,7 @@ let after = null;
 let first = false, far = false, up = 0, ended = 0, off = 0, grace = 0;
 let mode = 'title', drawn = '', won = false, eye = null, mic = null, judge = null, seen = false, lost = 0;
 let plan = PLANS.camera, stage = 0, left = 0, steady = 1, rest = 0, asking = false, wobble = 0, faults = 0;
+let haggle = null, deal = null, whole = plan; // whole: the round before any deal made it shorter
 let round = 0, tries = 0, answered = '', hurt = false;
 let suspect = null, coachT = 0, sayT = 0, sayRow = 0, nag = 3, ready = 0, used = { cats: new Set(), today: [] };
 const move = () => plan[stage][0];
@@ -39,16 +45,31 @@ const opening = () => mode === 'title' || mode === 'help';
 const playing = () => mode === 'play' || mode === 'coach' || mode === 'excuse';
 
 /* ---------- pages ---------- */
+// A phone must not go dark while you exercise in front of it. The browser drops this when the page is hidden, so ask again on return.
+let awake = null, asked = false;
+async function stayAwake() {
+  const want = mode !== 'title' && !document.hidden;
+  if (!want) { awake?.release().catch(() => {}); awake = null; return; }
+  if (awake && !awake.released || asked || !navigator.wakeLock) return;
+  asked = true;
+  // a browser may say no, for example to save battery
+  try { awake = await navigator.wakeLock.request('screen'); } catch {}
+  asked = false;
+  if (mode === 'title') stayAwake();
+}
+document.addEventListener('visibilitychange', stayAwake);
+
 function show(m) {
   mode = m;
+  stayAwake();
   document.querySelectorAll('[data-mode]').forEach((e) => (e.hidden = e.dataset.mode !== m));
   document.body.dataset.page = m;
   // On camera you stand two or three metres away, so everything you need is drawn to be read from there.
   const was = far;
-  far = !!eye && !opening() && m !== 'excuse';
+  far = !!eye && !opening() && m !== 'excuse' && m !== 'card';
   document.body.classList.toggle('far', far);
   $('page').scrollTop = 0;
-  S.beat.play = m === 'play' || m === 'coach' || m === 'excuse';
+  S.beat.play = m === 'play' || m === 'coach' || m === 'excuse' || m === 'watch';
   st.strip = opening();
   // the first page and How to play are wider than the others
   const wasFirst = first;
@@ -65,15 +86,15 @@ function layout() {
   if (Words.now !== 'en') document.querySelectorAll(`[data-mode=${mode}] :is(h2,#talk,.top button)`).forEach(fit);
   const box = (e) => e.getBoundingClientRect();
   W.view.rect = box($('art'));
-  st.headroom = far && mode === 'end' ? 0 : far ? W.view.rect.height < 260 ? 0 : Math.min(110, W.view.rect.height * 0.13) : narrow() && playing() ? Math.min(76, W.view.rect.height * 0.16) : 0;
+  st.headroom = far && mode === 'end' ? 0 : far ? W.view.rect.height < 260 ? 0 : Math.min(110, W.view.rect.height * 0.13) : narrow() && (playing() || mode === 'watch') ? Math.min(76, W.view.rect.height * 0.16) : 0;
   const slot = document.querySelector(`[data-mode=${mode}] .slot`);
-  const guide = !!slot && slot.offsetHeight > 120 && (mode === 'end' || mode === 'pause');
-  const video = !!slot && !!eye && (mode === 'setup' || mode === 'play') && slot.offsetHeight > 60;
+  const guide = !!slot && slot.offsetHeight > 120 && (mode === 'end' || mode === 'pause') || !!slot && mode === 'watch';
+  const video = !!slot && !!eye && (mode === 'setup' || mode === 'play' || mode === 'swap') && slot.offsetHeight > 60;
   $('you').hidden = !video;
   // On camera a small figure keeps showing the right form beside your own picture.
   const beside = video && mode === 'play';
   W.coach.on = mode === 'coach' || guide || beside;
-  if (guide || beside) { W.coach.kind = null; W.coach.move = mode === 'play' ? move() : mode === 'end' && won ? 'reach' : 'sit'; }
+  if (guide || beside) { W.coach.kind = null; W.coach.move = mode === 'play' || mode === 'watch' ? move() : mode === 'end' && won ? 'reach' : 'sit'; }
   const frames = [];
   // someone lying down needs a wide window, so those two go one above the other
   const teaching = mode === 'coach' && !W.coach.kind, stacked = mode === 'coach' && !teaching && MOVES[W.coach.move]?.wide;
@@ -82,7 +103,7 @@ function layout() {
   if (teaching) { const r = box($('win')), w = Math.min(r.width, r.height * (MOVES[move()].wide ? 2 : 1.05)); frames.push([r.left + (r.width - w) / 2, r.top, w, r.height, '#1f4a63']); }
   else if (stacked) { const r = box($('win')), h = (r.height - 10) / 2; frames.push([r.left, r.top, r.width, h, '#d9ab6a', 'You'], [r.left, r.top + h + 10, r.width, h, '#1f4a63', 'Do this']); }
   else if (mode === 'coach') { const r = box($('win')), w = (r.width - 12) / 2; frames.push([r.left, r.top, w, r.height, '#d9ab6a'], [r.left + w + 12, r.top, w, r.height, '#1f4a63']); }
-  else if (guide || video) { const r = box(slot), a = video && (eye.aspect || 4 / 3), w = video ? Math.min(r.width, (r.height - 14) * a + 14) : Math.min(r.width, r.height * 0.92), h = video ? (w - 14) / a + 14 : r.height; frames.push([r.left + (r.width - w) / 2, r.top + (r.height - h) / 2, w, h, '#1f4a63']); }
+  else if (guide || video) { const r = box(slot), a = video && (eye.aspect || 4 / 3), w = video ? Math.min(r.width, (r.height - 14) * a + 14) : Math.min(r.width, r.height * (mode === 'watch' && MOVES[move()].wide ? 2 : 0.92)), h = video ? (w - 14) / a + 14 : r.height; frames.push([r.left + (r.width - w) / 2, r.top + (r.height - h) / 2, w, h, '#1f4a63']); }
   if (beside) { const r = box($('guide')), h = Math.min(r.height, r.width * (MOVES[move()].wide ? 0.95 : 2)); frames.push([r.left, r.top + (r.height - h) / 2, r.width, h, '#1f4a63']); }
   const key = JSON.stringify([frames, video]);
   if (key !== drawn) {
@@ -107,7 +128,10 @@ function hud() {
   $('how').textContent = t(MOVES[move()].how);
   $('count').children[0].textContent = Plan.togo(plan, stage, left);
   $('count').children[1].textContent = Words.now !== 'en' ? '' : move() === 'reach' ? 'big reach left' : move() === 'plank' ? 'more seconds for the next row' : 'more for the next row';
-  $('day').innerHTML = `${POT(false, true)}${t('Day {n}', { n: Store.dayNumber() })}`;
+  // a deal takes the place of the day until you have kept it
+  if (deal) $('day').textContent = t('Deal: {n}', { n: deal.n });
+  else if (turn) $('day').innerHTML = `<span class="turn">${t("Friend's turn")}</span>`;
+  else $('day').innerHTML = `${POT(false, true)}${t('Day {n}', { n: Store.dayNumber() })}`;
   $('talk').textContent = asking ? (Words.now === 'en' ? 'They are thinking' : t('Thinking')) : mic && Words.now === 'en' ? 'Just say your excuse' : t('Give an excuse');
   layout();
 }
@@ -211,7 +235,8 @@ function teach(last) {
 }
 function begin(p) {
   round++;
-  plan = p; stage = 0; left = plan[0][1]; steady = 1; rest = 0; asking = false; wobble = 0; faults = 0; coachT = 0; nag = 3; later = null; cheered = false;
+  greetings = []; turn = mine = theirs = 0;
+  plan = whole = p; stage = 0; left = plan[0][1]; steady = 1; rest = 0; asking = false; wobble = 0; faults = 0; coachT = 0; nag = 3; later = null; cheered = false; haggle = deal = null;
   const m = Store.memory();
   used = { cats: new Set(), today: [], earlier: m.earlier, before: m.before };
   st.bend = st.lift = 0; st.close = true;
@@ -247,7 +272,8 @@ function rep(fault) {
   faults = 0;
   if (mode === 'coach') show('play');
   coachT = 0;
-  if (move() !== 'reach') Store.log(move());
+  // only your own reps go into your diary
+  if (move() !== 'reach') { if (turn) theirs++; else { mine++; Store.log(move()); } }
   const last = move();
   steady = Math.min(1, steady + 0.3);
   st.joy = 0.8;
@@ -256,35 +282,175 @@ function rep(fault) {
     if (stage === 4) return end(true);
     W.climb();
     left = plan[++stage][1];
-    if (move() !== last) judge = new JUDGES[move()]();
-    // the one who has just climbed up says so
-    shout('climb', EVERYONE.find((w) => CAST[w].row === st.rows - 1));
+    const kept = move() !== last && deal;
+    if (move() !== last) { judge = new JUDGES[move()](); haggle = deal = null; }
+    // the one you made a deal with says you kept it, otherwise the one who has just climbed up says so
+    if (kept) { steady = 1; Store.last({ deal: 'kept' }); tellDeal(kept.who, 'kept'); } else shout('climb', EVERYONE.find((w) => CAST[w].row === st.rows - 1));
     turnSide(last);
   }
   // a number may cut a cheer short, but nothing else
-  else if (!asking && (cheering || !S.speaking())) { cheering = false; if (fixed) shout('good'); else count(Plan.togo(plan, stage, left)); }
+  else if (!asking && !haggle && (cheering || !S.speaking())) { cheering = false; if (fixed) shout('good'); else count(Plan.togo(plan, stage, left)); }
   hud();
   teach(last);
 }
 // "16 push-ups and 12 squats", or the same in the player's language.
-const sums = (all) => (Words.now === 'en' ? Plan.list(all.map(([m, n]) => Plan.say(m, n))) : all.map(([m, n]) => `${n} ${t(MOVES[m].name)}`).join(', '));
+const sums = (all) => (Words.now === 'en' ? Plan.list(all.map(([m, n]) => Plan.say(m, n))) : all.map(([m, n]) => `${n}${m === 'plank' ? ' s' : ''} ${t(MOVES[m].name)}`).join(', '));
 function end(result) {
-  won = result; up = 0; ended = performance.now() / 1000;
+  won = result; if (deal && !won) Store.last({ deal: 'broken' });
+  plan = whole; haggle = deal = null; up = 0; ended = performance.now() / 1000;
   sayT = 0; $('say').hidden = true; S.hush();
   st.bend = st.lift = 0;
   if (won) { W.smash(); st.joy = 6; steady = 1; S.fx.smash(); Store.finishDay(); } else { W.fall(); S.fx.fall(); }
   $('et').textContent = !won ? t('Down they come!') : !player() ? t('You broke the pot!') : Words.now === 'en' ? `${player()} broke the pot!` : `${player()}, ${t('You broke the pot!')}`;
   $('ep').textContent = t(won ? 'Curd on everyone. Come back tomorrow, the pot will be hanging again.' : 'Nobody is hurt, and everybody blames you.');
   const did = Store.didToday(), sum = sums(Object.entries(did));
-  $('did').textContent = sum ? t('Today: {list}.', { list: sum }) : '';
+  $('did').textContent = theirs ? `${player() || t('You')}: ${mine}. ${t('Friend')}: ${theirs}.` : sum ? t('Today: {list}.', { list: sum }) : '';
   // The next round brings other exercises, so finishing one never starts the same one over.
   after = won && !$('seated').checked ? Plan.next(plan, tried, Plan.eachAt(level)) : plan;
   const english = Words.now === 'en', moves = [...new Set(after.map(([m]) => m))].filter((m) => m !== 'reach').map((m) => MOVES[m].name);
   const names = english ? Plan.list(moves.map((m) => m.toLowerCase())) : moves.map((m) => t(m)).join(', ');
   $('up').textContent = after === plan ? t('Lift both hands to play again.') : english ? `Lift both hands for ${names}.` : t('Lift both hands to start.');
+  vow();
+  shot = file = null; cooled = false;
+  $('picture').hidden = $('rest').hidden = !won;
   $('again').textContent = !won ? t('Build it again') : after === plan ? t('Play again') : english ? `Next: ${names}` : `${t('Start')}: ${names}`;
   pots($('pots2'));
   show('end');
+}
+
+/* ---------- they remember you ---------- */
+// Once in a visit, while you stand back from the camera. Your name is only shown, never spoken, because it stays on this device.
+let greeted = false, greetings = [];
+function greet() {
+  if (greeted) return;
+  greeted = true;
+  greetings = greeting({ last: Store.last(), ...Store.before() });
+  const { promise } = Store.last(), kept = promise > Store.dayKey() ? promise : null;
+  Store.last({ cat: null, deal: null, sore: false, promise: kept }); // each of these is brought up once
+  laterT = 0.6;
+}
+function greetNext(d) {
+  if (!greetings.length || S.speaking() || (laterT -= d) > 0) return;
+  const { who, kind, n } = greetings.shift();
+  tellDeal(who, kind, n, player());
+  laterT = 4.2;
+}
+const promised = () => Store.last().promise === Store.tomorrow();
+const vow = () => { $('promise').textContent = t(promised() ? 'Promised! They will be waiting.' : 'I promise to come tomorrow'); $('promise').disabled = promised(); };
+$('promise').onclick = () => { Store.last({ promise: Store.tomorrow() }); S.fx.good(); vow(); };
+
+/* ---------- two friends ---------- */
+// The tracker follows one person, so friends swap places: one steps out, the other steps in and lifts both hands. Everyone holds still meanwhile.
+let turn = 0, mine = 0, theirs = 0, swapAt = 0, gone = false;
+function swap() {
+  if (!playing() || !eye && location.hash !== '#test') return;
+  haggle = null; rest = 0; coachT = 0; later = null; steady = 1; up = 0;
+  st.bend = st.lift = 0;
+  swapAt = performance.now() / 1000; gone = false;
+  hands.over = [false, false];
+  swapSay();
+  show('swap');
+  tellDeal('bhima', 'call');
+}
+const swapSay = () => { $('sp').textContent = t(gone ? 'Now lift both hands, and carry on for them.' : 'One of you steps out of the picture, and the other steps in.'); };
+// raised: someone is holding both hands up. body: there is someone in the picture.
+function swapping(body, raised, now) {
+  if (!body && !gone) { gone = true; swapSay(); }
+  // if they were so quick that the picture was never empty, a few seconds are enough
+  if (!gone && now - swapAt > 6) { gone = true; swapSay(); }
+  up = gone && raised ? up || now : 0;
+  if (up && now - up > 0.6) swapped();
+}
+function swapped() {
+  turn = 1 - turn; faults = 0; suspect = null;
+  judge = new JUDGES[move()](); // the new one may be taller
+  carryOn();
+  tellDeal(st.rows > 1 ? 'manju' : 'bhima', 'arrived');
+}
+$('alone').onclick = () => { S.hush(); carryOn(); };
+
+/* ---------- after the pot breaks ---------- */
+// The picture is taken while the curd and petals are still in the air. Then Bhima offers the train game as a cool-down.
+let shot = null, file = null, cooled = false;
+function afterWin() {
+  const since = performance.now() / 1000 - ended;
+  if (!shot && since > 0.9) shot = W.snapshot(ART.width, ART.height);
+  if (!cooled && since > 3.6 && !S.speaking()) { cooled = true; tellDeal('bhima', 'cool'); sayT = 8; }
+}
+async function showPicture() {
+  const name = player(), sum = sums(Object.entries(Store.didToday()));
+  if (!file) {
+    const cv = await victoryPicture({ art: shot || W.snapshot(ART.width, ART.height), name, title: t('The pot is broken!'), did: theirs ? `${name || t('You')} ${mine}  ·  ${t('Friend')} ${theirs}` : sum, day: t('Day {n}', { n: Store.dayNumber() }) });
+    file = await toFile(cv);
+    URL.revokeObjectURL($('pic').src);
+    $('pic').src = URL.createObjectURL(file);
+    $('pic').alt = [name, t('The pot is broken!'), sum].filter(Boolean).join('. ');
+  }
+  if (mode !== 'end') return;
+  cooled = true; S.hush(); sayT = 0; $('say').hidden = true;
+  const can = !!navigator.canShare?.({ files: [file] });
+  $('share').hidden = !can;
+  $('save').classList.toggle('go', !can);
+  $('press').hidden = !matchMedia('(pointer:coarse)').matches;
+  show('card');
+}
+function savePicture() { const a = Object.assign(document.createElement('a'), { href: $('pic').src, download: 'nau-thar.png' }); a.click(); }
+$('picture').onclick = () => showPicture().catch((e) => console.warn(e));
+// The browser's own share list opens, and the player picks who gets it.
+$('share').onclick = () => navigator.share({ files: [file] }).catch((e) => { if (e.name !== 'AbortError') savePicture(); });
+$('save').onclick = savePicture;
+$('done').onclick = () => { ended = performance.now() / 1000 - 10; up = 0; show('end'); };
+$('rest').onclick = () => { leave(); openKuch(); };
+
+/* ---------- bargaining ---------- */
+// "Only five more!" "Eight! Not one less!" Then you say yes, no or another number, and the camera counts what you agreed.
+const togo = () => Plan.togo(plan, stage, left), least = () => plan.slice(stage).findIndex(([m]) => m !== move());
+const how = () => ({ haggling: !!haggle, timed: move() === 'plank' });
+function tellDeal(who, kind, n = 0, name = '') {
+  const i = n ? (nth() * CAST[who][kind].length) / CODES.length + n - 1 : nth(), l = CAST[who][kind][i];
+  cheering = false;
+  say(CAST[who].row, CAST[who].name, name ? `${name}! ${l.rom}` : l.rom, l.en, 5);
+  S.speak(who, kind, i);
+}
+// atHand: the offer was typed or tapped, so the answer can be tapped as well.
+function bargain(offer, atHand) {
+  if (move() === 'reach') return;
+  noCheer();
+  if (deal) { tellDeal(deal.who, 'held'); return; }
+  if (haggle) {
+    if (offer.yes) return strike(haggle.counter);
+    const a = offer.no ? { settle: haggle.settle } : answer(haggle, offer.n);
+    return a.deal ? strike(a.deal) : strike(a.settle, 'settle');
+  }
+  const who = answerer(), a = terms(togo(), offer.n, least());
+  if (a.deal) return strike(a.deal, 'deal', who);
+  haggle = { ...a, who, wait: 8 };
+  tellDeal(who, 'counter', a.counter);
+  if (atHand) excusePage();
+}
+function strike(n, kind = 'deal', who = haggle.who) {
+  const before = togo(), now = Plan.shorten(plan, stage, left, n);
+  haggle = null;
+  plan = now.plan; left = now.left;
+  n = togo();
+  if (n < before) deal = { n, who };
+  steady = Math.min(1, steady + 0.2); grace = Math.max(grace, 3);
+  S.fx.good();
+  tellDeal(who, kind, n);
+  if (mode === 'excuse') show('play');
+  hud();
+}
+function excusePage() {
+  const n = togo(), can = move() !== 'reach' && !deal && n > 1, low = haggle ? haggle.settle : Math.max(1, Math.floor(n / 2));
+  $('el').textContent = haggle ? `${CAST[haggle.who].name}: ${CAST[haggle.who].counter[(nth() * CAST.bhima.counter.length) / CODES.length + haggle.counter - 1].rom}` : t('A good reason buys ten seconds. A bad one makes them wobble.');
+  $('picks').hidden = !!haggle;
+  $('offers').hidden = !haggle;
+  $('five').hidden = !can;
+  $('yes').hidden = !haggle || haggle.counter === low;
+  if (haggle) $('yes').textContent = t('Okay, {n}!', { n: haggle.counter });
+  $('less').textContent = $('five').lastChild.textContent = t('Only {n} more!', { n: low });
+  $('less').dataset.n = low;
+  show('excuse');
 }
 
 /* ---------- excuses ---------- */
@@ -296,6 +462,9 @@ function answerer() {
 async function excuse({ text, wav }) {
   if (asking || !playing()) return;
   if (text && isPain(text)) { pause(); return; }
+  if (text && callsFriend(text)) return swap();
+  const typed = text && move() !== 'reach' && hearOffer(text, how());
+  if (typed) { bargain(typed, true); return; }
   if (mode !== 'play') { coachT = 0; show('play'); }
   asking = true; cheering = false;
   noCheer();
@@ -303,9 +472,9 @@ async function excuse({ text, wav }) {
   // an answer that comes back after you have left this round belongs to nobody
   const mine = round, here = () => mine === round && mode !== 'title', who = answerer();
   if (text) say(0, player() || t('You'), `"${text}"`, 'They are thinking about it', 12);
-  let verdict = null;
-  const r = await Talk.ask({ text, wav, memory: used, shake: 1 - steady, who, lang }, {
-    heard(words) { if (words && here() && playing()) { say(0, player() || t('You'), `"${words}"`, 'They are thinking about it', 12); if (Talk.live) S.speak(who, 'hmm', nth()); if (isPain(words)) pause(); } },
+  let verdict = null, offer = null, friend = false;
+  const r = await Talk.ask({ text, wav, memory: used, shake: 1 - steady, who, lang, how: how() }, {
+    heard(words) { friend = !!words && !isPain(words) && callsFriend(words); if (friend) return true; offer = words && !isPain(words) && move() !== 'reach' ? hearOffer(words, how()) : null; if (words && here() && playing()) { say(0, player() || t('You'), `"${words}"`, 'They are thinking about it', 12); if (Talk.live && !offer) S.speak(who, 'hmm', nth()); if (isPain(words)) pause(); } return !!offer; },
     verdict(v) {
       if (!here()) return;
       verdict = v;
@@ -324,6 +493,10 @@ async function excuse({ text, wav }) {
   });
   if (!here()) return;
   asking = false;
+  if (friend) { hud(); return swap(); }
+  if (r.offer) { if (playing()) bargain(offer); hud(); return; }
+  // any other excuse ends the bargaining, noise does not
+  if (verdict && verdict !== 'chatter') haggle = null;
   if (r.limited) { mic?.close(); mic = null; }
   if (playing()) {
     if (r.chatter || !r.heard) sayT = Math.min(sayT, 0.1);
@@ -333,12 +506,15 @@ async function excuse({ text, wav }) {
     const { cat } = judgeExcuse(r.heard);
     used.cats.add(cat); used.today.push(r.heard);
     Store.keepExcuse(r.heard, cat);
+    Store.last({ cat });
   }
   hud();
 }
 // If anything hurts, the game stops. Nobody argues with that.
 function pause() {
-  rest = 0; st.bend = st.lift = 0; steady = 1;
+  rest = 0; st.bend = st.lift = 0; steady = 1; haggle = null;
+  deal = null;
+  Store.last({ sore: true, deal: null });
   if (mode !== 'pause' || !hurt) hold(true);
 }
 // The Pause button uses the same page, without the health advice.
@@ -369,6 +545,7 @@ async function camera() {
     if (mine !== tries) return got.close();
     eye = got;
     show('setup');
+    greet();
     ready = 0;
     note(privacy);
   } catch (e) {
@@ -413,6 +590,7 @@ function onPoints(img, world, aspect) {
     if (up && now - up > 0.8) begin(after);
     return;
   }
+  if (mode === 'swap') return swapping(m.body, raised, now);
   if (mode === 'pause' && !hurt) {
     up = now - ended > 1.5 && raised ? up || now : 0;
     if (up && now - up > 0.8) carryOn();
@@ -435,21 +613,25 @@ function run(d) {
       rest = Math.max(0, rest - d);
       $('how').textContent = !rest ? t(MOVES[move()].how) : Words.now === 'en' ? `They are holding on. ${Math.ceil(rest)} seconds.` : `${t('Rest')}: ${Math.ceil(rest)}`;
     } else if (mode === 'play' && !asking) {
-      if (grace > 0) grace -= d; else steady -= d * 0.032;
+      if (haggle) { if (!S.speaking() && (haggle.wait -= d) <= 0) strike(haggle.counter); } // saying nothing means yes
+      else if (grace > 0) grace -= d; else steady -= d * 0.032;
       lost = seen ? 0 : lost + d; $('how').textContent = t(lost > 1.5 ? "I can't see you. Step back a little." : MOVES[move()].how);
     }
     if (coachT && (coachT -= d) <= 0) { coachT = 0; if (mode === 'coach') show('play'); }
     if (later && (laterT -= d) <= 0 && !asking && !S.speaking()) { const f = later; later = null; f(); }
     if (steady <= 0) end(false);
-    else if (steady < 0.6 && mode === 'play' && !asking && !rest && !S.speaking() && (nag -= d) <= 0) { shout('hurry'); nag = 4.5; }
+    else if (steady < 0.6 && mode === 'play' && !asking && !rest && !S.speaking() && !haggle && (nag -= d) <= 0) { if (deal) tellDeal(deal.who, 'promise'); else shout('hurry'); nag = 4.5; }
   }
+  if (mode === 'watch') watching(d);
   wobble = Math.max(0, wobble - d * 0.7);
-  const target = playing() ? Math.max(wobble, 1 - steady * 1.1, 0) : 0;
+  const target = mode === 'watch' ? shaky : playing() ? Math.max(wobble, 1 - steady * 1.1, 0) : 0;
   st.wob += (target - st.wob) * Math.min(1, d * 3);
   garland();
   if (far && mode === 'play') sign();
   if (sayT && (sayT -= d) <= 0) { sayT = 0; $('say').hidden = true; }
   st.train = opening();
+  if (mode === 'setup') greetNext(d);
+  if (won && mode === 'end') afterWin();
   W.tick(d);
   signTrain();
   if (sayT) place();
@@ -593,6 +775,59 @@ $('got').onclick = () => {
   $('tips').focus();
 };
 
+/* ---------- watch a round ---------- */
+// For someone who wants to see the game without standing up. No camera, no microphone, and it never counts as a day.
+let script = null, wait = 0, listen = 0, shaky = 0, number = 0, agreed = 0, caption = '';
+const board = () => { $('wm').textContent = `${t(MOVES[move()].far)}${number ? ` ${number}` : ''}`; $('wt').textContent = agreed ? `${t('Deal: {n}', { n: agreed })}. ${t(caption)}` : t(caption); };
+const pose = (a) => { W.coach.at = a; swing(a); };
+const act = {
+  exercise(i) { stage = i; number = i < 4 ? plan[i][1] : 0; pose(0); board(); layout(); },
+  tell(words) { caption = words; board(); layout(); },
+  // one slow rep: down and up, or up and down
+  *rep(n) {
+    for (let u = 0; u < 1; u += (yield 0) / 1.45) pose(Math.sin(Math.PI * Math.min(1, u)) ** 1.3);
+    pose(0); number = n; st.joy = 0.8; S.fx.good(); board();
+    if (n && !S.speaking()) S.speak('bhima', 'count', nth() * 20 + n - 1);
+  },
+  *reach() { for (let u = 0; u < 1; u += (yield 0) / 1.4) pose(u * (2 - u)); pose(1); },
+  *rest(n) { for (; n > 0; n--) { $('wm').textContent = `${t('Rest')} ${n}`; yield 1; } board(); },
+  // someone else steps up to the carpet
+  friend() { W.coach.friend = true; st.joy = 1.5; S.fx.good(); tellDeal('manju', 'arrived'); },
+  climb(quiet) { W.climb(); if (!quiet) shout('climb', EVERYONE.find((w) => CAST[w].row === st.rows - 1)); },
+  shout: (kind) => shout(kind),
+  wobble: (a) => { shaky = a; },
+  player: (words, slots) => { S.hush(); say(0, t('Player'), `"${t(words, slots)}"`, '', 5); },
+  haggle: (who, kind, n) => tellDeal(who, kind, n),
+  chai(who) { const l = CAST[who].chai[nth()]; say(CAST[who].row, CAST[who].name, l.rom, l.en, 5); S.speak(who, 'chai', nth()); },
+  deal(n) { agreed = n; if (n) number = n; board(); },
+  smash() { sayT = 0; $('say').hidden = true; S.hush(); W.smash(); st.joy = 6; S.fx.smash(); },
+  done() { script = null; caption = "That was a sample. Now it's your turn!"; $('wm').textContent = t('Break the pot'); $('wt').textContent = t(caption); $('rerun').hidden = false; $('enough').textContent = t('First page'); layout(); $('rerun').focus({ preventScroll: true }); },
+};
+function watch() {
+  S.wake(); S.hush();
+  round++; plan = ROUND; haggle = deal = later = null; agreed = shaky = wait = listen = 0; spoke = 'bhima';
+  sayT = 0; $('say').hidden = true;
+  st.bend = st.lift = 0; st.close = true;
+  W.setRows(1);
+  stage = 0; W.coach.friend = false;
+  script = sample(act);
+  $('rerun').hidden = true;
+  $('enough').textContent = t('Stop watching');
+  show('watch');
+  $('enough').focus({ preventScroll: true });
+}
+function watching(d) {
+  if (!script || (wait -= d) > 0) return;
+  // a slow voice may finish its line, but never holds up the round for long
+  if (listen > 0 && S.speaking()) { listen -= d; return; }
+  const next = script.next(d).value ?? 0;
+  wait = next.secs ?? next; listen = next.heard ? 3 : 0;
+}
+function unwatch() { script = null; shaky = 0; W.coach.at = null; W.coach.friend = false; leave(); signTrain(); $('judges').focus({ preventScroll: true }); }
+$('judges').onclick = $('rerun').onclick = watch;
+$('enough').onclick = unwatch;
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode === 'watch') unwatch(); });
+
 /* ---------- the other game ---------- */
 // Kuch Nahi opens over this page and is thrown away when you come back.
 function openKuch() {
@@ -606,21 +841,31 @@ function openKuch() {
 }
 // The train itself is the button, with a small sign under it.
 function signTrain() {
-  const tips = $('tips'), first = mode === 'title', p = W.view.rect, m = tips.parentElement.getBoundingClientRect();
-  if (tips.hidden === first) tips.hidden = !first;
-  if (first) tips.style.transform = `translate(${p.left - m.left + 10}px,${p.top - m.top + 10}px)`;
+  const tips = $('tips'), judges = $('judges'), first = mode === 'title', p = W.view.rect, m = tips.parentElement.getBoundingClientRect();
+  if (tips.hidden === first) tips.hidden = judges.hidden = !first;
+  if (first) {
+    tips.style.transform = `translate(${p.left - m.left + 10}px,${p.top - m.top + 10}px)`;
+    // a long sign takes two lines on a small phone, or hangs under the other one when even that is too tight
+    const beside = p.width - tips.offsetWidth - 28, under = beside < 100 && p.height > 180;
+    judges.style.maxWidth = `${under ? p.width - 20 : beside}px`;
+    judges.style.transform = `translate(${under ? p.left - m.left + 10 : p.right - m.left - 10 - judges.offsetWidth}px,${p.top - m.top + (under ? 16 + tips.offsetHeight : 10)}px)`;
+  }
   const b = first && W.trainBox(), e = $('kuch');
   if (e.hidden !== !b) e.hidden = !b;
   if (!b) { e.at = null; return; }
   // the picture sways a little, but a button should stay put
-  if (e.at && Math.abs(e.at.left - b.left) < 14 && Math.abs(e.at.right - b.right) < 14 && Math.abs(e.at.top - b.top) < 6) return;
+  // unless its words changed with the language
+  if (e.at && e.wide === e.firstElementChild.offsetWidth && Math.abs(e.at.left - b.left) < 14 && Math.abs(e.at.right - b.right) < 14 && Math.abs(e.at.top - b.top) < 6) return;
   e.at = b;
+  e.wide = e.firstElementChild.offsetWidth;
   const o = e.parentElement.getBoundingClientRect(), w = b.right - b.left;
   const h = Math.max(44, b.bottom - b.top); // a finger needs 44 pixels, even when the train is drawn small
   Object.assign(e.style, { width: w + 'px', height: h + 'px', transform: `translate(${b.left - o.left}px,${(b.top + b.bottom - h) / 2 - o.top}px)` });
   // the sign hangs above the train, but never outside the painting
   const a = W.view.rect, sign = e.firstElementChild, top = (b.top + b.bottom - h) / 2;
-  const x = Math.min(b.left + w * 0.62, a.right - sign.offsetWidth - 6), y = Math.max(b.top - sign.offsetHeight - 7, a.top + 6);
+  const x = Math.min(b.left + w * 0.62, a.right - sign.offsetWidth - 6), hung = judges.getBoundingClientRect();
+  // and never behind the sign for judges
+  const y = Math.max(b.top - sign.offsetHeight - 7, x + sign.offsetWidth > hung.left - 4 ? hung.bottom + 5 : a.top + 6);
   sign.style.transform = `translate(${x - b.left}px,${y - top}px)`;
 }
 $('kuch').onclick = (e) => { e.preventDefault(); openKuch(); };
@@ -628,29 +873,34 @@ addEventListener('message', (e) => { if (e.data === 'back-to-nau-thar' && e.sour
 
 /* ---------- controls ---------- */
 $('cam').onclick = start;
-const leave = () => { round++; asking = false; closeDevices(); S.hush(); home(); };
+const leave = () => { if (deal) Store.last({ deal: 'broken' }); deal = null; greetings = []; round++; asking = false; closeDevices(); S.hush(); home(); };
 const carryOn = () => { grace = 3; lost = 0; show('play'); hud(); };
 $('leave').onclick = leave;
 $('hold').onclick = () => hold();
 $('other').onclick = leave;
 $('ok').onclick = () => { coachT = 0; show('play'); };
-$('talk').onclick = () => { if (asking) return; $('el').textContent = t('A good reason buys ten seconds. A bad one makes them wobble.'); show('excuse'); };
-$('back').onclick = () => show('play');
+$('talk').onclick = () => { if (asking) return; excusePage(); };
+$('less').onclick = () => bargain({ n: +$('less').dataset.n }, true);
+$('yes').onclick = () => bargain({ yes: true });
+$('back').onclick = () => { haggle = null; show('play'); };
 // Small painted pictures for the paper slips, in the same order as EXCUSES.
+const MATE = '<circle cx="10" cy="8" r="5" fill="#b0734a"/><circle cx="22" cy="8" r="5" fill="#8a5636"/><path d="M2 28V20Q3 14 10 14 14 14 16 17 18 14 22 14 29 14 30 20V28Z" fill="#a3243b"/><path d="M16 17V28" fill="none"/>';
+const COIN = '<circle cx="16" cy="15" r="13" fill="#e9b23a"/><circle cx="16" cy="15" r="9" fill="#fffaf0"/><path d="M16 9.5l1.7 3.6 3.9.5-2.9 2.7.8 3.9-3.5-1.9-3.5 1.9.8-3.9-2.9-2.7 3.9-.5Z" fill="#a3243b"/>';
 const ICONS = [
   '<rect x="9" y="3" width="14" height="26" rx="2.5" fill="#1f4a63"/><rect x="11.5" y="7" width="9" height="16" fill="#fbf0d8"/><path d="M25 8q4 4 0 9M4 8q-3 4 0 9" fill="none"/>',
   '<path d="M9 11Q6 4 10 2 10 7 14 9M23 11Q26 4 22 2 22 7 18 9" fill="#e9b23a"/><path d="M8 12Q2 11 3 16 7 18 9 15V21Q10 29 16 29T23 21V15Q25 18 29 16 30 11 24 12 16 7 8 12Z" fill="#fffaf0"/><ellipse cx="16" cy="25" rx="5" ry="3" fill="#e8a08a"/><path d="M12 16v2M20 16v2"/><circle cx="16" cy="13" r="2" fill="#d2452f"/>',
-  '<path d="M16 8Q9 3 2 6V26Q9 23 16 28 23 23 30 26V6Q23 3 16 8Z" fill="#fffaf0"/><path d="M16 8V28M5 11q5-1 8 2M5 16q5-1 8 2M19 13q4-3 8-2M19 18q4-3 8-2" fill="none"/>',
   '<path d="M9 11H23L21 29H11Z" fill="#c77f3a"/><path d="M8.6 7H23.4L23 12H9Z" fill="#fffaf0"/><path d="M13 4q-2-2 0-4M18 4q-2-2 0-4" fill="none"/>',
   '<path d="M4 10Q16 6 28 10 30 18 28 25 16 29 4 25 2 18 4 10Z" fill="#8fb9ae"/><path d="M4 10l-2-3M28 10l2-3M4 25l-2 3M28 25l2 3M10 17q3 3 6 0M18 17q3 3 6 0" fill="none"/>',
 ];
-$('picks').innerHTML = EXCUSES.map((e, i) => `<button type="button" data-n="${i}"><svg viewBox="0 -2 32 34" stroke="#3b1710" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${ICONS[i]}</svg>${e}</button>`).join('');
-$('picks').onclick = (e) => { const b = e.target.closest('button'); if (b) { show('play'); excuse({ text: EXCUSES[b.dataset.n] }); } };
+// the first slip is an offer, the second calls a friend, the rest are excuses
+const slip = (id, icon, words) => `<button type="button" ${id}><svg viewBox="0 -2 32 34" stroke="#3b1710" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${icon}</svg><span>${words}</span></button>`;
+$('picks').innerHTML = slip('id="five"', COIN, ' ') + slip('id="mate"', MATE, 'Friend, save me!') + EXCUSES.map((e, i) => slip(`data-n="${i}"`, ICONS[i], e)).join('');
+$('picks').onclick = (e) => { const b = e.target.closest('button'); if (b === $('mate')) { show('play'); swap(); } else if (b === $('five')) $('less').click(); else if (b) { show('play'); excuse({ text: EXCUSES[b.dataset.n] }); } };
 $('own').onsubmit = (e) => { e.preventDefault(); const t = $('ex').value.trim(); if (!t) return $('ex').focus(); $('ex').value = ''; show('play'); excuse({ text: t }); };
 $('fine').onclick = carryOn;
 $('stop').onclick = leave;
 $('again').onclick = () => begin(after);
-$('snd').onclick = () => ($('snd').textContent = t(S.toggle() ? 'Sound off' : 'Sound on'));
+$('snd').onclick = $('hear').onclick = () => ($('snd').textContent = $('hear').textContent = t(S.toggle() ? 'Sound off' : 'Sound on'));
 addEventListener('resize', paint);
 // on a phone the page grows with what is on it, and the painting takes the rest
 new ResizeObserver(paint).observe($('page'));
@@ -662,7 +912,7 @@ Talk.check().then((on) => { if (on) note((privacy = ['Your picture stays here. S
 home();
 paint();
 document.fonts.ready.then(paint);
-if (location.hash === '#test') window.NT = { chosen, run, onPoints, fakeEye: (aspect) => { eye = { aspect, close() {} }; seen = true; }, begin, rep, end, excuse, pause, hold, show, home, leave, W, PLANS, Store, paint, set: (v) => (steady = v), get asking() { return asking; }, get devices() { return [!!eye, !!mic]; }, get mode() { return mode; }, get rest() { return rest; }, get left() { return left; }, get stage() { return stage; }, get steady() { return steady; } };
+if (location.hash === '#test') window.NT = { chosen, run, onPoints, fakeEye: (aspect) => { eye = { aspect, close() {} }; seen = true; }, begin, rep, end, excuse, pause, hold, show, home, leave, W, PLANS, Store, paint, set: (v) => (steady = v), watch, get number() { return number; }, swap, swapping, get turn() { return turn; }, get tally() { return [mine, theirs]; }, get asking() { return asking; }, get haggle() { return haggle; }, get deal() { return deal; }, get togo() { return togo(); }, get devices() { return [!!eye, !!mic]; }, get mode() { return mode; }, get rest() { return rest; }, get left() { return left; }, get stage() { return stage; }, get steady() { return steady; } };
 else {
   let last = performance.now();
   const loop = (n) => { const d = Math.min(0.05, Math.max(0, (n - last) / 1000)); last = n; if ($('side').hidden) run(d); requestAnimationFrame(loop); };

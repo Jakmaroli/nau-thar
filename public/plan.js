@@ -122,6 +122,16 @@ export function togo(plan, stage, left) {
   for (let i = stage + 1; i < plan.length && plan[i][0] === plan[stage][0]; i++) left += plan[i][1];
   return left;
 }
+// A deal: only n more of this exercise, shared out over the rows it still has. Every row keeps at least one.
+export function shorten(plan, stage, left, n) {
+  let rows = 1;
+  while (plan[stage + rows]?.[0] === plan[stage][0]) rows++;
+  n = Math.max(rows, Math.min(n, togo(plan, stage, left)));
+  const out = plan.map((r) => [...r]), first = Math.ceil(n / rows);
+  let rest = n - first;
+  for (let i = 1; i < rows; i++) { const c = Math.ceil(rest / (rows - i)); out[stage + i][1] = c; rest -= c; }
+  return { plan: out, left: first };
+}
 export const say = (move, n) => `${n} ${MOVES[move].unit[n === 1 ? 0 : 1]}`;
 export const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
 export function total(plan, words = (all) => list(all.map(([m, n]) => say(m, n)))) {

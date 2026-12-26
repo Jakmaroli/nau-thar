@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Nau Thar</title>
-<meta name="claude:search" content="A browser exercise game painted like an Indian miniature. The webcam counts squats and arm raises, and each set lifts another row of people onto a human pyramid until they break the hanging pot. Give a spoken or typed excuse to win a rest, and a coach shows your mistake beside the right form.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="style.css">
 </head><body>
@@ -12,6 +11,7 @@
 <div id="say" role="status" hidden><b></b><strong></strong><span></span></div>
 <a id="kuch" href="kuch-nahi/index.html" hidden><span>Play Kuch Nahi</span></a>
 <button id="tips" type="button" hidden>How to play</button>
+<button id="judges" type="button" hidden>Judges: watch a round</button>
 <div id="page">
 
 <section data-mode="title">
@@ -35,11 +35,19 @@
 <li><span>Stand back until the camera sees your head, shoulders and arms.</span></li>
 <li><span>Watch the move once, then do it. Every rep helps someone climb.</span></li>
 <li><span>Don't stop! They start to wobble and shout at you.</span></li>
-<li><span>Tired? Tell them an excuse, or press "Give an excuse". A good one buys ten seconds of rest.</span></li>
+<li><span>Tired? Say "only 5 more!" and bargain, or give an excuse with "Give an excuse". A good one buys ten seconds of rest.</span></li>
 <li><span>When everyone is up, lift both hands to break the pot.</span></li>
 </ol>
 <p class="small">If something hurts, press Pause.</p>
 <button id="got" class="go">Got it</button>
+</section>
+
+<section data-mode="watch" hidden>
+<div class="top"><p id="sample">A sample, not a real player</p><button id="hear" class="plain">Sound off</button></div>
+<h2 id="wm"></h2>
+<p id="wt" aria-live="polite"></p>
+<div class="slot"></div>
+<div class="row"><button id="rerun" class="go">Watch again</button><button id="enough">Stop watching</button></div>
 </section>
 
 <section data-mode="setup" hidden>
@@ -71,9 +79,17 @@
 <section data-mode="excuse" hidden>
 <h2>Why should they wait?</h2>
 <p id="el"></p>
+<div id="offers"><button type="button" id="yes" class="go"></button><button type="button" id="less"></button></div>
 <div id="picks"></div>
 <form id="own"><label for="ex">Your own excuse</label><input id="ex" autocomplete="off" maxlength="160"><button class="go">Tell them</button></form>
 <button id="back" class="plain">Never mind</button>
+</section>
+
+<section data-mode="swap" hidden>
+<h2 id="sh">Swap places!</h2>
+<p id="sp"></p>
+<div class="slot"></div>
+<button id="alone">Carry on alone</button>
 </section>
 
 <section data-mode="pause" hidden>
@@ -91,8 +107,18 @@
 <p id="up">Lift both hands to play again.</p>
 <div id="pots2" class="pots"></div>
 <div class="slot"></div>
-<button id="again" class="go">Play again</button>
-<button id="other">First page</button>
+<div class="row"><button id="again" class="go">Play again</button><button id="picture">Your picture</button></div>
+<div class="row"><button id="rest">Play Kuch Nahi</button><button id="other">First page</button></div>
+<button id="promise" class="plain">I promise to come tomorrow</button>
+</section>
+
+<section data-mode="card" hidden>
+<h2>Your picture</h2>
+<div id="frame"><img id="pic" alt=""></div>
+<p class="small">Made on this device. Nobody sees it until you share it.</p>
+<div class="row"><button id="share" class="go">Share</button><button id="save">Save</button></div>
+<p class="small" id="press">Or hold the picture to save it.</p>
+<button id="done" class="plain">Back</button>
 </section>
 
 </div>

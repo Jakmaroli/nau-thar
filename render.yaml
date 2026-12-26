@@ -1,0 +1,19 @@
+# For hosting on Render (https://render.com). It asks for the key when you set it up, so the key is never in this file.
+services:
+  - type: web
+    name: nau-thar
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: node --version
+    startCommand: node server/server.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: cloudflare
+      - key: NODE_VERSION
+        value: "22"

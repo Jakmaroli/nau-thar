@@ -44,4 +44,12 @@ export function memory() {
   const now = dayKey(), today = data.excuses.filter((e) => e.day === now), old = data.excuses.filter((e) => e.day !== now);
   return { earlier: new Set(old.map((e) => e.cat)), before: old.at(-1)?.text || '', todayText: today.map((e) => e.text) };
 }
-export const forget = () => { data.excuses = []; save(); };
+export const forget = () => { data.excuses = []; delete data.last; save(); };
+// What they bring up next time: the kind of your last excuse, how your last deal ended, whether something hurt, and a promise.
+export const last = (more) => { if (more) { data.last = { ...data.last, ...more }; save(); } return data.last || {}; };
+// The last day you exercised before today, or today, and how many you did.
+export function before(today = dayKey()) {
+  const days = Object.keys(data.log || {}).sort(), day = days.filter((d) => d < today).at(-1) || days.at(-1);
+  return { day, reps: day ? Object.values(data.log[day]).reduce((a, b) => a + b, 0) : 0, today };
+}
+export const tomorrow = (now = new Date()) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12));

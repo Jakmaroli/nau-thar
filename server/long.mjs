@@ -36,8 +36,6 @@ export const LONG = [
   // excuses
   'Mummy is calling',
   'Cow in my room',
-  'Exam tomorrow',
-  'My chai is getting cold',
   "I'm just tired",
   'Why should they wait?',
   'Your own excuse',
@@ -56,8 +54,6 @@ export const LONG = [
   'The camera did not start. Close other apps that use it, then try again.',
   'The camera stopped. Check that nothing else is using it, then start again.',
   'Everyone is holding still. Lift both hands to carry on.',
-  "You said something hurts, so everyone is standing down. Sit, breathe and drink some water. If it's bad or doesn't pass, get medical help.",
-  "I'm fine, carry on",
   'Curd on everyone. Come back tomorrow, the pot will be hanging again.',
   'Nobody is hurt, and everybody blames you.',
   'Lift both hands to play again.',

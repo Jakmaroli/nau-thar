@@ -1,8 +1,8 @@
 // The margin of the folio: a flowering creeper on lac red, ruled lines round the painting, and the yellow text page.
 const LAC = '#8c2233', GOLD = '#e9b23a', CLOTH = '#fbf0d8', LEAF = '#6fa06a', INK = '#3b1710', RED = '#d2452f';
 
-export function drawBorder(cv, art, page) {
-  const r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, b = art.left, g = cv.getContext('2d');
+export function drawBorder(cv, art, page, { w, h, r } = { w: innerWidth, h: innerHeight, r: Math.min(2, devicePixelRatio || 1) }) {
+  const b = art.left, g = cv.getContext('2d');
   cv.width = w * r; cv.height = h * r;
   g.scale(r, r);
   g.fillStyle = LAC; g.fillRect(0, 0, w, h);
