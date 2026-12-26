@@ -1,0 +1,231 @@
+// Serves the game and keeps the Sarvam key off the browser. No dependencies.
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { createReadStream, existsSync, readFileSync } from 'node:fs';
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { dirname, extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const PUBLIC = join(ROOT, 'public');
+if (existsSync(join(ROOT, '.env')))
+  for (const row of readFileSync(join(ROOT, '.env'), 'utf8').split('\n')) {
+    const m = row.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+    if (m && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+
+const { hear, weigh, reply, speak } = await import('./sarvam.mjs');
+const { ANSWERERS, CAST, judgeExcuse, isPain, verdictFrom } = await import('../public/lines.js');
+const { VERSION } = await import('../public/version.js');
+const { CITY, MOODS, SPEAKERS, script } = await import('../public/kuch-nahi/lines.js');
+const { TONGUES } = await import('../public/tongues.js');
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const hasKey = () => !!process.env.SARVAM_API_KEY;
+const setting = (name, usual) => { const n = Number(process.env[name] || usual); return Number.isFinite(n) && n >= 0 ? n : usual; };
+// The page may only talk to this server, so nothing on it can send the camera or your words anywhere else.
+const POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+const SAFE = {
+  'Content-Security-Policy': POLICY,
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=()',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+};
+const json = (res, code, body) => res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
+const refuse = (code, text) => Object.assign(new Error(text), { code, safe: true });
+// Error texts can quote what a player said, so only the ones written here are logged in full.
+const why = (e) => (e.safe ? e.message : e.name === 'TimeoutError' ? 'Sarvam took too long' : e.cause?.code ? `no connection to Sarvam (${e.cause.code})` : e.name || 'Error');
+const note = (e) => console.error(why(e));
+// Names the character and the language of a voice that failed, never the words.
+async function voiceOf(name, text, how) {
+  // Asking for a stop's voices all at once can be too quick for Sarvam, so wait a moment and ask once more.
+  const again = (e) => { if (e.status !== 429) throw e; return new Promise((r) => setTimeout(r, 1500)).then(() => speak(text, how)); };
+  try { return await speak(text, how).catch(again); } catch (e) {
+    throw Object.assign(new Error(`Voice failed: ${name}, ${how.lang}, speaker ${how.speaker}. ${why(e)}`), { safe: true });
+  }
+}
+
+async function read(req, max) {
+  if (Number(req.headers['content-length']) > max) throw refuse(413, 'That recording is too long');
+  const parts = [];
+  let size = 0;
+  for await (const p of req) {
+    if ((size += p.length) > max) throw refuse(413, 'That recording is too long');
+    parts.push(p);
+  }
+  return Buffer.concat(parts);
+}
+
+/* ---------- limits, so nobody can use up the Sarvam credits ---------- */
+const CACHE = process.env.CACHE_DIR || join(ROOT, '.cache'), COUNT = join(CACHE, 'today.json'), BUSY = 12;
+let day = { date: '', talks: 0, lines: 0 }, players = new Map(), now = 0;
+try { day = { ...day, ...JSON.parse(readFileSync(COUNT, 'utf8')) }; } catch {}
+function today() {
+  const date = new Date().toDateString();
+  if (day.date !== date) { day = { date, talks: 0, lines: 0 }; players = new Map(); }
+  return day;
+}
+// Kept on disk too, so a restart doesn't hand out a fresh allowance.
+const remember = () => mkdir(CACHE, { recursive: true }).then(() => writeFile(COUNT, JSON.stringify(day))).catch(() => {});
+// Behind a proxy every player seems to come from the same address, unless TRUST_PROXY=1 says to believe its header.
+const addressOf = (req) => (process.env.TRUST_PROXY === '1' && String(req.headers['x-forwarded-for'] || '').split(',').at(-1).trim()) || req.socket.remoteAddress || '';
+function player(req) {
+  today();
+  const id = addressOf(req), p = players.get(id) || { talks: 0, lines: 0, recent: [] };
+  if (players.size < 20_000) players.set(id, p);
+  return p;
+}
+function allow(req) {
+  const d = today(), p = player(req), t = Date.now();
+  p.recent = p.recent.filter((x) => t - x < 60_000);
+  if (d.talks >= setting('DAILY_TALKS', 400) || p.talks >= setting('PLAYER_TALKS', 80)) throw refuse(429, 'Daily limit reached');
+  if (p.recent.length >= 10) throw refuse(429, 'Too many at once');
+  if (now >= BUSY) throw refuse(503, 'Too busy');
+  d.talks++; p.talks++; p.recent.push(t);
+  remember();
+}
+// Other websites must not be able to spend credits through a visitor's browser.
+function ownPage(req) {
+  const site = req.headers['sec-fetch-site'], from = req.headers.origin;
+  if (site && site !== 'same-origin') return false;
+  if (!from || site) return true;
+  try { return new URL(from).host === req.headers.host; } catch { return false; }
+}
+
+// A line from the script of either game, spoken once by Bulbul and then kept on disk.
+const making = new Map();
+async function clip(req, res, { name, text, lang, speaker, pace, temperature }) {
+  if (!hasKey()) return json(res, 503, { error: 'No Sarvam key' });
+  if (!ownPage(req)) throw refuse(403, 'Not from this page');
+  const file = join(CACHE, createHash('sha1').update([text, lang, speaker, ...(temperature ? [pace.toFixed(2), temperature] : [])].join('|')).digest('hex') + '.mp3');
+  if (!existsSync(file)) {
+    // many people asking for the same new line still make it only once
+    if (!making.has(file)) making.set(file, make().finally(() => making.delete(file)));
+    await making.get(file);
+  }
+  res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'max-age=86400' }).end(await readFile(file));
+  async function make() {
+    const d = today(), p = player(req);
+    if (d.lines >= setting('DAILY_LINES', 600) || p.lines >= setting('PLAYER_LINES', 300)) throw Object.assign(refuse(429, 'Daily limit reached'), { tell: true });
+    d.lines++; p.lines++; remember();
+    const mp3 = await voiceOf(name, text, { lang, speaker, pace, temperature });
+    await mkdir(CACHE, { recursive: true });
+    await writeFile(file + '.part', mp3);
+    await rename(file + '.part', file);
+  }
+}
+function fixedLine(req, res, name, kind, n) {
+  const cast = Object.hasOwn(CAST, name) && CAST[name], line = cast && Object.hasOwn(cast, kind) && Array.isArray(cast[kind]) && cast[kind][n];
+  if (!line?.say) return json(res, 404, { error: 'No such line' });
+  return clip(req, res, { name: cast.name, text: line.say, lang: line.lang || cast.lang, speaker: cast.speaker, pace: kind === 'hurry' ? 1.2 : 1.05 });
+}
+// Kuch Nahi: the same words in five moods.
+function moodLine(req, res, lang, mood, who) {
+  if (!CITY.some((c) => c.code === lang) || !Object.hasOwn(MOODS, mood) || !Object.hasOwn(SPEAKERS, who)) return json(res, 404, { error: 'No such line' });
+  return clip(req, res, { name: `Kuch Nahi, ${mood}`, lang, speaker: SPEAKERS[who], ...script(lang, mood) });
+}
+
+// One excuse. Sends a line of JSON as each step finishes, so the game can react before the voice is ready.
+// Nothing the player says is kept or logged here.
+async function talk(req, res) {
+  if (!hasKey()) return json(res, 503, { error: 'No Sarvam key' });
+  if (!ownPage(req)) throw refuse(403, 'Not from this page');
+  let body;
+  try { body = JSON.parse(await read(req, 700_000)); } catch (e) { throw e.safe ? e : refuse(400, 'Not a proper request'); }
+  if (!body || typeof body !== 'object') throw refuse(400, 'Not a proper request');
+  const typed = typeof body.text === 'string' ? body.text.trim().slice(0, 300) : '';
+  const wav = !typed && typeof body.wav === 'string' ? Buffer.from(body.wav, 'base64') : null;
+  if (!typed && wav?.toString('latin1', 0, 4) !== 'RIFF') throw refuse(400, 'Not a proper request');
+  allow(req);
+  now++;
+  const list = (x) => (Array.isArray(x) ? x.slice(-6).map((s) => String(s).slice(0, 200)) : []);
+  const used = list(body.today), before = typeof body.before === 'string' ? body.before.slice(0, 200) : '';
+  const who = ANSWERERS.includes(body.who) ? body.who : 'bhima', lang = typeof body.lang === 'string' && Object.hasOwn(TONGUES, body.lang) ? body.lang : 'hi';
+  const t0 = Date.now(), send = (o) => res.write(JSON.stringify({ ...o, ms: Date.now() - t0 }) + '\n');
+  res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' });
+  try {
+    const text = typed || (await hear(wav)).text;
+    send({ step: 'heard', text });
+    if (!text) return;
+    const local = judgeExcuse(text, new Set(list(body.cats)), null, undefined, lang);
+    if (isPain(text)) return send({ step: 'verdict', verdict: 'pain' }), await voice(local.line, 'bhima');
+    let verdict = local.verdict;
+    try {
+      const w = await weigh(text, used);
+      if (w.excuse < 0.3 && w.hurt < 0.35) return send({ step: 'verdict', verdict: 'chatter' });
+      verdict = verdictFrom(w);
+    } catch (e) {
+      note(e);
+    }
+    send({ step: 'verdict', verdict });
+    if (verdict === 'pain') return await voice(judgeExcuse('pain', undefined, null, undefined, lang).line, 'bhima');
+    let line = local.verdict === verdict ? local.line : judgeExcuse('', new Set(), verdict, undefined, lang).line;
+    if (res.destroyed) return; // the player has left, so don't pay for the rest
+    try {
+      line = await reply({ text, verdict, today: used, before, who, lang });
+    } catch (e) {
+      note(e);
+    }
+    await voice(line);
+  } catch (e) {
+    note(e);
+    send({ step: 'error', error: 'Sarvam did not answer' });
+  } finally {
+    now--;
+    send({ step: 'end' });
+    res.end();
+  }
+  async function voice(line, name = who) {
+    send({ step: 'line', line, who: name });
+    if (res.destroyed) return;
+    const shake = Math.min(1, Math.max(0, Number(body.shake) || 0));
+    const mp3 = await voiceOf(CAST[name].name, line.say, { lang: TONGUES[lang].code, speaker: CAST[name].speaker, pace: 1.05 + shake * 0.35 });
+    send({ step: 'audio', mp3: mp3.toString('base64') });
+  }
+}
+
+// Only what is inside public/ is ever served, and never a hidden file.
+async function page(req, res, path) {
+  let file;
+  try { file = normalize(join(PUBLIC, decodeURIComponent(path === '/' ? '/index.html' : path))); } catch { throw refuse(400, 'Not a proper address'); }
+  const inside = file.startsWith(PUBLIC + sep) && !file.includes('\0') && !file.slice(PUBLIC.length).includes(sep + '.');
+  const s = inside && (await stat(file).catch(() => null));
+  if (!s || !s.isFile()) return json(res, 404, { error: 'Not found' });
+  const tag = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`, head = { 'Cache-Control': 'no-cache', ETag: tag };
+  if (req.headers['if-none-match'] === tag) return res.writeHead(304, head).end();
+  res.writeHead(200, { ...head, 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Content-Length': s.size });
+  if (req.method === 'HEAD') return res.end();
+  const data = createReadStream(file).on('error', () => res.destroy());
+  res.on('close', () => data.destroy());
+  data.pipe(res);
+}
+
+export const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_000, connectionsCheckingInterval: 5_000, maxHeaderSize: 16_384 }, async (req, res) => {
+  for (const k in SAFE) res.setHeader(k, SAFE[k]);
+  res.on('error', () => {});
+  try {
+    let path;
+    try { path = new URL(req.url, 'http://x').pathname; } catch { throw refuse(400, 'Not a proper address'); }
+    if (path === '/api/talk') return req.method === 'POST' ? await talk(req, res) : json(res, 405, { error: 'Not allowed' });
+    if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Not allowed' });
+    if (path === '/api/health') return json(res, 200, { sarvam: hasKey() });
+    const m = path.match(/^\/api\/line\/(\w{1,20})\/(\w{1,20})\/(\d{1,3})$/);
+    if (m) return await fixedLine(req, res, m[1], m[2], +m[3]);
+    const k = path.match(/^\/api\/mood\/(\w\w-IN)\/(\w{1,20})\/([mf])$/);
+    if (k) return await moodLine(req, res, k[1], k[2], k[3]);
+    await page(req, res, path);
+  } catch (e) {
+    if (e.tell || !(e.code >= 400 && e.code < 500)) note(e);
+    if (res.headersSent) return res.end();
+    if (!req.complete) res.setHeader('Connection', 'close');
+    json(res, e.safe && e.code ? e.code : 500, { error: e.safe && e.code ? e.message : 'Something went wrong' });
+  }
+});
+server.maxConnections = 2000;
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // Only this computer can reach it, unless HOST=0.0.0.0 opens it to the network
+  const port = Number(process.env.PORT || 5173), host = process.env.HOST || '127.0.0.1';
+  server.listen(port, host, () => console.log(`Nau Thar, version ${VERSION}, is at http://localhost:${port}  (${hasKey() ? 'Sarvam key found' : 'no Sarvam key: replies are scripted'})`));
+}
