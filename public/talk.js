@@ -1,0 +1,55 @@
+// Sends an excuse to the server and reports each step. Without a server or a key, the scripted judge answers.
+import { judgeExcuse } from './lines.js';
+
+export let live = false;
+export async function check() {
+  try {
+    const r = await fetch('api/health');
+    live = r.ok && (r.headers.get('content-type') || '').includes('json') && (await r.json()).sarvam === true;
+  } catch { live = false; }
+  return live;
+}
+const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
+
+// who: the one asked to answer. on: { heard(text), verdict(v), line(l, who), audio(url), unspoken(l, who) if its voice failed }
+export async function ask({ text, wav, memory, shake, who, lang }, on) {
+  let heard = text || '', judged = false, spoke = null;
+  if (live) {
+    try {
+      const res = await fetch('api/talk', {
+        method: 'POST',
+        body: JSON.stringify({ text, wav: wav && b64(wav), today: memory.today, cats: [...memory.cats], before: memory.before, shake, who, lang }),
+        signal: AbortSignal.timeout(20000),
+      });
+      // the day's allowance is used up, so typed excuses and written replies take over
+      if (res.status === 429 && (await res.json()).error === 'Daily limit reached') { live = false; if (!heard) return { heard: '', limited: true }; }
+      if (!res.ok) throw new Error('Server answered ' + res.status);
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (let rest = ''; ; ) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        rest += value;
+        const rows = rest.split('\n');
+        rest = rows.pop();
+        for (const row of rows) {
+          const m = JSON.parse(row);
+          if (m.step !== 'audio') console.info('[talk]', m.step, m.ms + ' ms', m.verdict || m.error || '');
+          else console.info('[talk] voice ready', m.ms + ' ms');
+          if (m.step === 'heard') { heard = m.text; on.heard(heard); if (!heard) return { heard }; }
+          if (m.step === 'verdict') { judged = true; on.verdict(m.verdict); if (m.verdict === 'chatter') return { heard, chatter: true }; }
+          if (m.step === 'line') { spoke = m; on.line(m.line, m.who); }
+          if (m.step === 'error' && spoke) on.unspoken(spoke.line, spoke.who);
+          if (m.step === 'audio') on.audio('data:audio/mpeg;base64,' + m.mp3);
+        }
+      }
+      if (spoke) return { heard };
+    } catch (e) { console.warn(e.name); }
+  }
+  if (!heard) return { heard: '', failed: true };
+  if (!live) on.heard(heard);
+  await new Promise((r) => setTimeout(r, live ? 0 : 900));
+  const j = judgeExcuse(heard, memory.cats, null, memory.earlier, lang);
+  if (!judged) on.verdict(j.verdict);
+  on.line(j.line, j.verdict === 'pain' ? 'bhima' : who);
+  return { heard };
+}
