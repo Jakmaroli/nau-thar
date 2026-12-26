@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Nau Thar</title>
+<meta name="claude:search" content="A browser exercise game painted like an Indian miniature. The webcam counts squats and arm raises, and each set lifts another row of people onto a human pyramid until they break the hanging pot. Give a spoken or typed excuse to win a rest, and a coach shows your mistake beside the right form.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="border" aria-hidden="true"></canvas>
+<svg id="niche" aria-hidden="true"></svg>
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+<section id="art" role="img" aria-label="A painted street where people build a human pyramid under a hanging pot"></section>
+<div id="say" role="status" hidden><b></b><strong></strong><span></span></div>
+<a id="kuch" href="kuch-nahi/index.html" hidden><span>Play Kuch Nahi</span></a>
+<button id="tips" type="button" hidden>How to play</button>
+<div id="page">
+
+<section data-mode="title">
+<div id="top"><h1><span lang="hi">नौ थर</span>Nau Thar</h1>
+<label class="tick"><input type="checkbox" id="seated"> I'm sitting down</label></div>
+<ol id="steps" class="steps"><li><span>Stand back from the camera</span></li><li><span>Exercise, and people climb</span></li><li><span>Tired? Argue, and they wait</span></li></ol>
+<div id="pots" class="pots"></div>
+<div id="who"><label for="name">Your name</label><input id="name" aria-label="Your name" autocomplete="nickname" maxlength="14" placeholder="Type your name" enterkeyhint="done"><label for="tongue">Language</label><select id="tongue" aria-label="Language they speak"></select></div>
+<div id="what"><h3 id="ph" aria-live="polite">Tap what you want to do</h3><button id="typing" class="plain" aria-pressed="false">or type it</button></div>
+<div id="tiles" role="group" aria-labelledby="ph"></div>
+<div id="ask" hidden><input id="wish" autocomplete="off" maxlength="120" placeholder="20 push-ups, lunges" aria-label="Type what you want to do" aria-describedby="wishsay" enterkeyhint="done"></div>
+<p id="wishsay" aria-live="polite"></p>
+<p id="argue"></p>
+<div id="start"><div id="levels" role="group" aria-label="How hard"></div><button id="cam" class="go">Start</button></div>
+<p class="small" id="note" aria-live="polite"></p>
+</section>
+
+<section data-mode="help" hidden>
+<h2>How to play</h2>
+<ol class="steps">
+<li><span>Stand back until the camera sees your head, shoulders and arms.</span></li>
+<li><span>Watch the move once, then do it. Every rep helps someone climb.</span></li>
+<li><span>Don't stop! They start to wobble and shout at you.</span></li>
+<li><span>Tired? Tell them an excuse, or press "Give an excuse". A good one buys ten seconds of rest.</span></li>
+<li><span>When everyone is up, lift both hands to break the pot.</span></li>
+</ol>
+<p class="small">If something hurts, press Pause.</p>
+<button id="got" class="go">Got it</button>
+</section>
+
+<section data-mode="setup" hidden>
+<h2 id="st">Say yes to the camera</h2>
+<p id="see">Choose Allow if your browser asks.</p>
+<div class="slot"></div>
+<button id="leave">Back</button>
+</section>
+
+<section data-mode="play" hidden>
+<div class="top"><p id="tier"></p><p id="day"></p><button id="hold">Pause</button><button id="snd" class="plain">Sound off</button></div>
+<h2 id="move"></h2>
+<p id="how"></p>
+<p id="count"><b></b><span></span></p>
+<div id="garland" role="meter" aria-label="How steady the pyramid is" aria-valuemin="0" aria-valuemax="100"></div>
+<div class="slot"></div>
+<div id="guide"></div>
+<button id="talk">Give an excuse</button>
+</section>
+
+<section data-mode="coach" hidden>
+<h2 id="ct"></h2>
+<div id="win"></div>
+<div class="two"><span>You</span><span>Do this</span></div>
+<p id="cp"></p>
+<button id="ok" class="go">Got it</button>
+</section>
+
+<section data-mode="excuse" hidden>
+<h2>Why should they wait?</h2>
+<p id="el"></p>
+<div id="picks"></div>
+<form id="own"><label for="ex">Your own excuse</label><input id="ex" autocomplete="off" maxlength="160"><button class="go">Tell them</button></form>
+<button id="back" class="plain">Never mind</button>
+</section>
+
+<section data-mode="pause" hidden>
+<h2>Paused</h2>
+<p id="pp"></p>
+<div class="slot"></div>
+<button id="stop" class="go">Stop for today</button>
+<button id="fine">I'm fine, carry on</button>
+</section>
+
+<section data-mode="end" hidden>
+<h2 id="et"></h2>
+<p id="ep"></p>
+<p id="did"></p>
+<p id="up">Lift both hands to play again.</p>
+<div id="pots2" class="pots"></div>
+<div class="slot"></div>
+<button id="again" class="go">Play again</button>
+<button id="other">First page</button>
+</section>
+
+</div>
+</main>
+<svg id="tail" hidden aria-hidden="true"><path fill="#fdf3da" stroke="#3b1710" stroke-width="2.5" stroke-linejoin="round"/></svg>
+<div id="you" hidden><canvas width="480" height="480" aria-label="You, on camera"></canvas></div>
+<div id="side" hidden></div>
+<noscript>Nau Thar needs JavaScript.</noscript>
+<script src="three.min.js"></script><script type="module" src="main.js"></script>
+</body></html>
