@@ -1,0 +1,175 @@
+// Runs the real server against a stand-in for Sarvam, to check the order of steps and the safety rules.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer, request } from 'node:http';
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+let fake, server, base, said = 'A cow is in my room', scores = { belief: 1.7, hurt: 0.02, excuse: 0.95 }, broken = '', calls = [], answers = null;
+before(async () => {
+  fake = createServer(async (req, res) => {
+    const parts = []; for await (const p of req) parts.push(p);
+    const body = Buffer.concat(parts).toString('latin1');
+    calls.push({ url: req.url, key: req.headers['api-subscription-key'], body });
+    if (broken && req.url.includes(broken)) return res.writeHead(500).end(JSON.stringify({ error: { code: 'internal', message: `could not read ${body.slice(0, 400)} for ${req.headers['api-subscription-key']}` } }));
+    const out = {
+      '/speech-to-text': { transcript: said, language_code: 'en-IN' },
+      '/v2/systemone': { answers: { belief: { score: scores.belief }, hurt: { noul: scores.hurt }, excuse: { noul: scores.excuse } } },
+      '/v1/chat/completions': { choices: [{ message: { content: JSON.stringify({ say: answers || COW[(body.match(/ONE spoken (\w+)/) || [])[1]] || 'गाय?', roman: 'Gaay?', english: 'A cow?' }) } }] },
+      '/text-to-speech': { audios: [Buffer.from('mp3').toString('base64')] },
+    }[req.url];
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(out));
+  });
+  await new Promise((r) => fake.listen(0, r));
+  process.env.SARVAM_BASE = `http://localhost:${fake.address().port}`;
+  process.env.SARVAM_API_KEY = 'test-key';
+  process.env.TRUST_PROXY = '1';
+  process.env.CACHE_DIR = mkdtempSync(join(tmpdir(), 'nau-thar-'));
+  ({ server } = await import('../server/server.mjs'));
+  await new Promise((r) => server.listen(0, r));
+  base = `http://localhost:${server.address().port}`;
+});
+after(() => { fake.close(); server.close(); });
+const COW = { Kannada: 'ಹಸುನಾ?', Tamil: 'மாடா?', Bengali: 'গরু?' };
+let person = 0; // each test talks as a different player
+const post = (body, headers = {}) => fetch(base + '/api/talk', { method: 'POST', body, headers: { 'x-forwarded-for': `10.0.0.${++person}`, ...headers } });
+const talk = async (body) => { calls = []; return (await (await post(JSON.stringify(body))).text()).trim().split('\n').map((l) => JSON.parse(l)); };
+const wav = Buffer.from('RIFFxxxx').toString('base64');
+
+test('a spoken excuse goes through all four steps in order', async () => {
+  const r = await talk({ wav, today: [], cats: [] });
+  assert.deepEqual(r.map((x) => x.step), ['heard', 'verdict', 'line', 'audio', 'end']);
+  assert.equal(r[1].verdict, 'great');
+  assert.equal(calls[0].key, 'test-key');
+  assert.match(calls[0].body, /saaras:v4/);
+});
+test('pain in the words stops the game without asking Prism', async () => {
+  said = 'my knee hurts';
+  const r = await talk({ wav });
+  assert.equal(r[1].verdict, 'pain');
+  assert.ok(!calls.some((c) => c.url.includes('systemone') || c.url.includes('chat')));
+  said = 'A cow is in my room';
+});
+test('Prism can also call it pain', async () => { scores.hurt = 0.6; assert.equal((await talk({ wav }))[1].verdict, 'pain'); scores.hurt = 0.02; });
+test('chatter that is not an excuse is ignored', async () => { scores.excuse = 0.1; assert.deepEqual((await talk({ wav })).map((x) => x.step), ['heard', 'verdict', 'end']); scores.excuse = 0.95; });
+test('if the writer fails, a scripted line is used', async () => { broken = 'chat'; const r = await talk({ wav }); assert.ok(r.find((x) => x.step === 'line').line.rom); broken = ''; });
+test('if the voice fails, the caption still arrives', async () => { broken = 'text-to-speech'; const r = await talk({ wav }); assert.ok(r.some((x) => x.step === 'line') && r.some((x) => x.step === 'error')); broken = ''; });
+test('files outside public are not served', async () => {
+  for (const p of ['/..%2f.env', '/%2e%2e/package.json', '/../server/server.mjs']) assert.equal((await fetch(base + p)).status, 404);
+  assert.equal((await fetch(base + '/')).status, 200);
+  assert.equal((await fetch(base + '/api/line/bhima/hurry/99')).status, 404);
+});
+
+test('whoever answers speaks the language you chose, in their own voice', async () => {
+  for (const [who, lang, language, code, speaker] of [['manju', 'ta', 'Tamil', 'ta-IN', 'gokul'], ['selvi', 'hi', 'Hindi', 'hi-IN', 'kavitha'], ['selvi', 'kn', 'Kannada', 'kn-IN', 'kavitha'], ['bhima', 'bn', 'Bengali', 'bn-IN', 'anand'], ['constructor', undefined, 'Hindi', 'hi-IN', 'anand'], [{ a: 1 }, 'constructor', 'Hindi', 'hi-IN', 'anand']]) {
+    const r = await talk({ wav, who, lang }), voice = JSON.parse(calls.find((c) => c.url === '/text-to-speech').body), known = ['bhima', 'manju', 'selvi'].includes(who);
+    assert.ok(calls.find((c) => c.url.includes('chat')).body.includes(`ONE spoken ${language} sentence`));
+    assert.deepEqual([voice.language_code, voice.speaker], [code, speaker]);
+    assert.equal(r.find((x) => x.step === 'line').who, known ? who : 'bhima');
+  }
+});
+test('a reply written in the wrong language is not used', async () => {
+  try {
+    for (const [who, lang, wrong, right] of [['bhima', 'kn', 'गाय? अंदर?', /\p{Script=Kannada}/u], ['selvi', 'ta', 'गाय? अंदर?', /\p{Script=Tamil}/u], ['bhima', 'hi', 'A cow? Really?', /\p{Script=Devanagari}/u]]) {
+      answers = wrong;
+      const said = (await talk({ wav, who, lang })).find((x) => x.step === 'line').line.say;
+      assert.notEqual(said, wrong);
+      assert.match(said, right);
+    }
+    answers = 'गाय? room में?';
+    assert.equal((await talk({ wav, lang: 'hi' })).find((x) => x.step === 'line').line.say, answers);
+  } finally { answers = null; }
+});
+test('if someone is hurt, Bhima answers, whoever was asked', async () => {
+  const r = await talk({ text: 'my knee hurts', who: 'selvi' });
+  assert.equal(r.find((x) => x.step === 'line').who, 'bhima');
+  assert.equal(JSON.parse(calls.find((c) => c.url === '/text-to-speech').body).language_code, 'hi-IN');
+});
+
+/* ---------- nobody else's key, credits or words ---------- */
+const one = { 'x-forwarded-for': '10.9.9.9' };
+test('one player cannot send more than ten a minute', async () => {
+  const codes = [];
+  for (let i = 0; i < 14; i++) { const r = await post(JSON.stringify({ text: 'a cow is in my room' }), one); codes.push(r.status); await r.text(); }
+  assert.deepEqual([codes.filter((c) => c === 200).length, codes.filter((c) => c === 429).length], [10, 4]);
+});
+test('a wrong limit in .env falls back instead of switching the limit off', async () => {
+  process.env.DAILY_TALKS = '1';
+  assert.equal((await post(JSON.stringify({ text: 'hello there my friend' }))).status, 429);
+  process.env.DAILY_TALKS = 'lots';
+  const r = await post(JSON.stringify({ text: 'hello there my friend' })); await r.text();
+  assert.equal(r.status, 200);
+  delete process.env.DAILY_TALKS;
+});
+test('other websites cannot spend credits', async () => {
+  calls = [];
+  for (const h of [{ 'sec-fetch-site': 'cross-site' }, { origin: 'https://evil.example' }, { origin: 'null' }]) assert.equal((await post('{"text":"hi"}', h)).status, 403);
+  assert.equal(calls.length, 0);
+});
+test('broken requests are refused before Sarvam is called', async () => {
+  calls = [];
+  for (const b of ['', 'null', '[]', '5', '{"wav":5}', '{"wav":"aGVsbG8="}', '{"text":{"a":1}}', '{bad my knee', '{"text":"  "}']) assert.equal((await post(b)).status, 400, b);
+  assert.equal((await post('{"text":"' + 'a'.repeat(800_000) + '"}')).status, 413);
+  assert.equal((await fetch(base + '/api/talk')).status, 405);
+  assert.equal((await fetch(base + '/', { method: 'DELETE' })).status, 405);
+  assert.equal(calls.length, 0);
+});
+test('odd addresses never crash it or reach hidden files', async () => {
+  const get = (path) => new Promise((ok) => request({ port: server.address().port, path }, (r) => { r.resume(); ok(r.statusCode); }).on('error', () => ok('refused')).end());
+  for (const p of ['/%', '/%00', '//', '/..%5c.env', '/....//.env', '/.env', '/kuch-nahi/', '/%2e%2e%2f.env', '/api/line/constructor/name/0', '/api/line/bhima/toString/0', '/server/server.mjs', '/../.gitignore', 'http://x/../.env'])
+    assert.ok([400, 404].includes(await get(p)), p);
+  assert.equal((await fetch(base + '/api/health')).status, 200);
+});
+test('a new line is made once, however many ask for it', async () => {
+  calls = [];
+  const all = await Promise.all(Array.from({ length: 30 }, () => fetch(base + '/api/line/bhima/hurry/0')));
+  assert.ok(all.every((r) => r.status === 200));
+  assert.equal(calls.length, 1);
+});
+test('the key and the player\'s words stay out of answers, logs and the disk', async () => {
+  const logs = [], old = console.error;
+  console.error = (...a) => logs.push(a.join(' '));
+  let seen = '';
+  try {
+    for (const b of ['speech-to-text', 'systemone', 'chat', 'text-to-speech']) { broken = b; seen += JSON.stringify(await talk({ wav })) + JSON.stringify(await talk({ text: 'my secret diary is lost today' })).replaceAll('my secret diary', ''); }
+    await (await post('{"text": my secret diary')).text();
+  } finally { broken = ''; console.error = old; }
+  const disk = readdirSync(process.env.CACHE_DIR).map((f) => readFileSync(join(process.env.CACHE_DIR, f), 'latin1')).join('');
+  const all = seen + logs.join('\n') + disk;
+  assert.ok(logs.length > 0);
+  assert.ok(!all.includes('test-key') && !logs.join('').includes('secret') && !disk.includes('secret'));
+});
+test('a failed voice names the character, the language and the reason', async () => {
+  const logs = [], old = console.error;
+  console.error = (...x) => logs.push(x.join(' '));
+  broken = 'text-to-speech';
+  try { assert.equal((await fetch(base + '/api/line/manju/climb/0')).status, 500); } finally { broken = ''; console.error = old; }
+  assert.deepEqual(logs, ['Voice failed: Manju, hi-IN, speaker gokul. Sarvam /text-to-speech answered 500 internal']);
+});
+test('Kuch Nahi gets every line in five moods and ten languages, each made once', async () => {
+  const { CITY, MOODS, script } = await import('../public/kuch-nahi/lines.js');
+  assert.equal(new Set(CITY.map((c) => c.code)).size, 10);
+  for (const c of CITY) {
+    const all = Object.keys(MOODS).map((m) => script(c.code, m));
+    assert.equal(new Set(all.map((l) => l.text + l.pace)).size, 5);
+    for (const l of all) assert.ok(l.pace >= 0.6 && l.pace <= 1.6);
+  }
+  calls = [];
+  for (let i = 0; i < 2; i++) for (const m of Object.keys(MOODS)) assert.equal((await fetch(`${base}/api/mood/od-IN/${m}/f`)).status, 200);
+  assert.equal(calls.length, 5);
+  for (const p of ['en-IN/sad/m', 'od-IN/constructor/m', 'od-IN/sad/x']) assert.equal((await fetch(`${base}/api/mood/${p}`)).status, 404, p);
+  assert.equal((await fetch(`${base}/api/mood/od-IN/sad/m`, { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
+});
+test('one player cannot use up all the new lines', async () => {
+  process.env.PLAYER_LINES = '1';
+  calls = [];
+  const old = console.error; console.error = () => {};
+  try { assert.equal((await fetch(base + '/api/mood/bn-IN/sad/m')).status, 429); assert.equal((await fetch(base + '/api/mood/od-IN/sad/f')).status, 200); } finally { delete process.env.PLAYER_LINES; console.error = old; }
+  assert.equal(calls.length, 0);
+});
+test('the page may only talk to its own server', async () => {
+  const r = await fetch(base + '/');
+  assert.match(r.headers.get('content-security-policy'), /default-src 'self'/);
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+});
