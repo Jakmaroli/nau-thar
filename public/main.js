@@ -3,6 +3,8 @@ import * as W from './stage.js';
 import { MOVES } from './moves.js';
 import { ANSWERERS, CAST, EXCUSES, REST, isPain, judgeExcuse } from './lines.js';
 import { CODES, TONGUES } from './tongues.js';
+import * as Words from './words.js';
+import { t } from './words.js';
 import { VERSION } from './version.js';
 import { measure, Hands, Squat, Raise, Reach } from './judge.js';
 import { measureFloor, Lunge, Pushup, Plank, Burpee } from './judge-floor.js';
@@ -53,8 +55,14 @@ function show(m) {
   first = document.body.classList.toggle('first', opening());
   far === was && first === wasFirst ? layout() : paint();
 }
+// Some languages have longer words, so a heading that is too wide for its place gets smaller letters.
+function fit(e) {
+  e.style.fontSize = '';
+  for (let i = 0, size = parseFloat(getComputedStyle(e).fontSize); i < 14 && e.clientWidth && e.scrollWidth > e.clientWidth + 1; i++) e.style.fontSize = (size *= 0.92) + 'px';
+}
 const narrow = () => innerWidth <= innerHeight * (innerWidth <= 860 ? 1.2 : 1);
 function layout() {
+  if (Words.now !== 'en') document.querySelectorAll(`[data-mode=${mode}] :is(h2,#talk,.top button)`).forEach(fit);
   const box = (e) => e.getBoundingClientRect();
   W.view.rect = box($('art'));
   st.headroom = far && mode === 'end' ? 0 : far ? W.view.rect.height < 260 ? 0 : Math.min(110, W.view.rect.height * 0.13) : narrow() && playing() ? Math.min(76, W.view.rect.height * 0.16) : 0;
@@ -94,19 +102,19 @@ const petals = (r, n, c, w) => Array.from({ length: n }, (_, i) => `<ellipse cy=
 const MARIGOLD = petals(8.6, 12, '#c9441a', 3.1) + petals(6.2, 10, '#e8762a', 2.9) + petals(3.4, 7, '#f3a63a', 2.4) + '<circle r="2.6" fill="#f8d06a"/>';
 const BUD = '<path d="M0-7C5-3 5 4 0 7-5 4-5-3 0-7Z" fill="#4e8a63" stroke="#1f5a45" stroke-width="1.2"/><path d="M0-7C2-4 2-1 0 1-2-1-2-4 0-7Z" fill="#e8762a"/>';
 function hud() {
-  $('tier').textContent = `Row ${Math.min(5, st.rows)} of 5`;
-  $('move').textContent = far ? MOVES[move()].far : MOVES[move()].name;
-  $('how').textContent = MOVES[move()].how;
+  $('tier').textContent = t('Row {n} of 5', { n: Math.min(5, st.rows) });
+  $('move').textContent = t(far ? MOVES[move()].far : MOVES[move()].name);
+  $('how').textContent = t(MOVES[move()].how);
   $('count').children[0].textContent = Plan.togo(plan, stage, left);
-  $('count').children[1].textContent = move() === 'reach' ? 'big reach left' : move() === 'plank' ? 'more seconds for the next row' : 'more for the next row';
-  $('day').innerHTML = `${POT(false, true)}Day ${Store.dayNumber()}`;
-  $('talk').textContent = asking ? 'They are thinking' : mic ? 'Just say your excuse' : 'Give an excuse';
+  $('count').children[1].textContent = Words.now !== 'en' ? '' : move() === 'reach' ? 'big reach left' : move() === 'plank' ? 'more seconds for the next row' : 'more for the next row';
+  $('day').innerHTML = `${POT(false, true)}${t('Day {n}', { n: Store.dayNumber() })}`;
+  $('talk').textContent = asking ? (Words.now === 'en' ? 'They are thinking' : t('Thinking')) : mic && Words.now === 'en' ? 'Just say your excuse' : t('Give an excuse');
   layout();
 }
 // From far away one word and one number have to say it all.
 function sign() {
-  const word = asking ? 'Thinking' : rest > 0 ? 'Rest' : lost > 1.5 ? 'Step back' : off > 3 ? 'Get down' : MOVES[move()].far, n = rest > 0 ? Math.ceil(rest) : Plan.togo(plan, stage, left);
-  if ($('move').textContent !== word) $('move').textContent = word;
+  const word = t(asking ? 'Thinking' : rest > 0 ? 'Rest' : lost > 1.5 ? 'Step back' : off > 3 ? 'Get down' : MOVES[move()].far), n = rest > 0 ? Math.ceil(rest) : Plan.togo(plan, stage, left);
+  if ($('move').textContent !== word) { $('move').textContent = word; if (Words.now !== 'en') fit($('move')); }
   if ($('count').children[0].textContent !== String(n)) $('count').children[0].textContent = n;
   $('count').classList.toggle('rest', rest > 0);
   $('count').classList.toggle('two-digit', n > 9);
@@ -133,8 +141,8 @@ function pots(el) {
   el.classList.toggle('has', n > 0);
   el.innerHTML = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i, 12);
-    return `<span>${POT(Store.done(d), i === 6)}${i === 6 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short' })}</span>`;
-  }).join('') + `<p>${n ? `${n} ${n === 1 ? 'day' : 'days'} in a row.${Store.done() ? '' : " Break today's pot to keep going."}` : "Break today's pot to start a streak."}</p>`;
+    return `<span>${POT(Store.done(d), i === 6)}${i === 6 ? t('Today') : d.toLocaleDateString(Words.now === 'en' ? 'en-IN' : TONGUES[Words.now].code.replace('od', 'or'), { weekday: 'short' })}</span>`;
+  }).join('') + `<p>${Words.now !== 'en' ? `${t('Day {n}', { n: Store.dayNumber() })}. ${Store.done() ? '' : t("Break today's pot to keep going.")}` : n ? `${n} ${n === 1 ? 'day' : 'days'} in a row.${Store.done() ? '' : " Break today's pot to keep going."}` : "Break today's pot to start a streak."}</p>`;
 }
 
 /* ---------- voices ---------- */
@@ -195,8 +203,8 @@ function turnSide(last) {
 // Before each new exercise the right form fills the page for a moment. You can start moving at once, it still counts.
 function teach(last) {
   if (move() === last) return;
-  $('ct').textContent = MOVES[move()].far;
-  $('cp').textContent = MOVES[move()].how;
+  $('ct').textContent = t(MOVES[move()].far);
+  $('cp').textContent = t(MOVES[move()].how);
   W.coach.move = move(); W.coach.kind = null;
   coachT = 6;
   show('coach');
@@ -227,8 +235,8 @@ function rep(fault) {
     steady = Math.max(0.3, steady - 0.15);
     S.fx.bad();
     const f = MOVES[move()].faults[fault];
-    $('ct').textContent = f[0];
-    $('cp').textContent = f[1];
+    $('ct').textContent = t(f[0]);
+    $('cp').textContent = t(f[1]);
     W.coach.move = move(); W.coach.kind = fault;
     coachT = 9;
     show('coach');
@@ -258,20 +266,23 @@ function rep(fault) {
   hud();
   teach(last);
 }
+// "16 push-ups and 12 squats", or the same in the player's language.
+const sums = (all) => (Words.now === 'en' ? Plan.list(all.map(([m, n]) => Plan.say(m, n))) : all.map(([m, n]) => `${n} ${t(MOVES[m].name)}`).join(', '));
 function end(result) {
   won = result; up = 0; ended = performance.now() / 1000;
   sayT = 0; $('say').hidden = true; S.hush();
   st.bend = st.lift = 0;
   if (won) { W.smash(); st.joy = 6; steady = 1; S.fx.smash(); Store.finishDay(); } else { W.fall(); S.fx.fall(); }
-  $('et').textContent = won ? (player() ? `${player()} broke the pot!` : 'You broke the pot!') : 'Down they come!';
-  $('ep').textContent = won ? 'Curd on everyone. Come back tomorrow, the pot will be hanging again.' : 'Nobody is hurt, and everybody blames you.';
-  const did = Store.didToday(), sum = Plan.list(Object.keys(did).map((m) => Plan.say(m, did[m])));
-  $('did').textContent = sum ? `Today: ${sum}.` : '';
+  $('et').textContent = !won ? t('Down they come!') : !player() ? t('You broke the pot!') : Words.now === 'en' ? `${player()} broke the pot!` : `${player()}, ${t('You broke the pot!')}`;
+  $('ep').textContent = t(won ? 'Curd on everyone. Come back tomorrow, the pot will be hanging again.' : 'Nobody is hurt, and everybody blames you.');
+  const did = Store.didToday(), sum = sums(Object.entries(did));
+  $('did').textContent = sum ? t('Today: {list}.', { list: sum }) : '';
   // The next round brings other exercises, so finishing one never starts the same one over.
   after = won && !$('seated').checked ? Plan.next(plan, tried, Plan.eachAt(level)) : plan;
-  const names = Plan.list([...new Set(after.map(([m]) => m))].filter((m) => m !== 'reach').map((m) => MOVES[m].name.toLowerCase()));
-  $('up').textContent = after === plan ? 'Lift both hands to play again.' : `Lift both hands for ${names}.`;
-  $('again').textContent = !won ? 'Build it again' : after === plan ? 'Play again' : `Next: ${names}`;
+  const english = Words.now === 'en', moves = [...new Set(after.map(([m]) => m))].filter((m) => m !== 'reach').map((m) => MOVES[m].name);
+  const names = english ? Plan.list(moves.map((m) => m.toLowerCase())) : moves.map((m) => t(m)).join(', ');
+  $('up').textContent = after === plan ? t('Lift both hands to play again.') : english ? `Lift both hands for ${names}.` : t('Lift both hands to start.');
+  $('again').textContent = !won ? t('Build it again') : after === plan ? t('Play again') : english ? `Next: ${names}` : `${t('Start')}: ${names}`;
   pots($('pots2'));
   show('end');
 }
@@ -291,10 +302,10 @@ async function excuse({ text, wav }) {
   hud();
   // an answer that comes back after you have left this round belongs to nobody
   const mine = round, here = () => mine === round && mode !== 'title', who = answerer();
-  if (text) say(0, player() || 'You', `"${text}"`, 'They are thinking about it', 12);
+  if (text) say(0, player() || t('You'), `"${text}"`, 'They are thinking about it', 12);
   let verdict = null;
   const r = await Talk.ask({ text, wav, memory: used, shake: 1 - steady, who, lang }, {
-    heard(t) { if (t && here() && playing()) { say(0, player() || 'You', `"${t}"`, 'They are thinking about it', 12); if (Talk.live) S.speak(who, 'hmm', nth()); if (isPain(t)) pause(); } },
+    heard(words) { if (words && here() && playing()) { say(0, player() || t('You'), `"${words}"`, 'They are thinking about it', 12); if (Talk.live) S.speak(who, 'hmm', nth()); if (isPain(words)) pause(); } },
     verdict(v) {
       if (!here()) return;
       verdict = v;
@@ -316,7 +327,7 @@ async function excuse({ text, wav }) {
   if (r.limited) { mic?.close(); mic = null; }
   if (playing()) {
     if (r.chatter || !r.heard) sayT = Math.min(sayT, 0.1);
-    if (r.failed) say(0, 'Bhima', 'Kya? Sunai nahi diya!', "What? I couldn't hear you!");
+    if (r.failed) say(0, 'Bhima', lang === 'hi' ? 'Kya? Sunai nahi diya!' : "What? I couldn't hear you!", lang === 'hi' ? "What? I couldn't hear you!" : '');
   }
   if (r.heard && verdict && verdict !== 'pain' && verdict !== 'chatter') {
     const { cat } = judgeExcuse(r.heard);
@@ -335,8 +346,11 @@ function hold(pain = false) {
   hurt = pain; up = 0; ended = performance.now() / 1000; coachT = 0;
   st.bend = st.lift = 0;
   if (!pain) { S.hush(); sayT = 0; $('say').hidden = true; }
-  $('pp').textContent = pain ? "You said something hurts, so everyone is standing down. Sit, breathe and drink some water. If it's bad or doesn't pass, get medical help." : 'Everyone is holding still. Lift both hands to carry on.';
-  $('fine').textContent = pain ? "I'm fine, carry on" : 'Carry on';
+  const told = pain ? "You said something hurts, so everyone is standing down. Sit, breathe and drink some water. If it's bad or doesn't pass, get medical help." : 'Everyone is holding still. Lift both hands to carry on.';
+  // health advice always stays readable in English too, in case the translation is off
+  $('pp').textContent = pain && t(told) !== told ? `${t(told)} ${told}` : t(told);
+  $('pp').classList.toggle('both', pain && t(told) !== told);
+  $('fine').textContent = t(pain ? "I'm fine, carry on" : 'Carry on');
   $('fine').classList.toggle('go', !pain);
   $('stop').classList.toggle('go', pain);
   $('stop').style.order = pain ? 0 : 1;
@@ -347,8 +361,8 @@ function hold(pain = false) {
 async function camera() {
   const mine = ++tries; // Back and Start again must not leave two cameras running
   S.wake();
-  $('st').textContent = 'Say yes to the camera';
-  $('see').textContent = 'Choose Allow if your browser asks.';
+  $('st').textContent = t('Say yes to the camera');
+  $('see').textContent = t('Choose Allow if your browser asks.');
   show('setup');
   try {
     const cv = $('you').firstElementChild, got = await openEye(cv, onPoints, lostCamera);
@@ -362,7 +376,7 @@ async function camera() {
     if (mine !== tries) return;
     eye = null;
     show('title');
-    note(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it in your browser, then try again.' : e.name === 'NotFoundError' ? 'No camera was found. Connect one, then try again.' : 'The camera did not start. Close other apps that use it, then try again.', true);
+    note([e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it in your browser, then try again.' : e.name === 'NotFoundError' ? 'No camera was found. Connect one, then try again.' : 'The camera did not start. Close other apps that use it, then try again.'], true);
     return;
   }
   if (Talk.live)
@@ -380,15 +394,15 @@ async function camera() {
 function closeDevices() { tries++; eye?.close(); mic?.close(); eye = mic = null; }
 function lostCamera() {
   leave();
-  note('The camera stopped. Check that nothing else is using it, then press Start.', true);
+  note(['The camera stopped. Check that nothing else is using it, then start again.'], true);
 }
 const swing = (a) => { const arms = move() === 'raise' || move() === 'reach'; st.bend = arms ? 0 : a; st.lift = arms ? a : 0; };
 const hands = new Hands();
 function onPoints(img, world, aspect) {
   const m = measureFloor(measure(img, world, aspect), img, world), now = performance.now() / 1000, raised = m.arms && Math.min(...hands.read(m)) > 1.5;
   if (mode === 'setup') {
-    $('st').textContent = m.arms ? 'Hands up!' : 'Step back';
-    $('see').textContent = !m.arms ? 'I need to see both your shoulders.' : m.legs || $('seated').checked ? 'I can see you. Lift both hands to start.' : 'Lift both hands to start. If you want your legs checked too, step back until they show.';
+    $('st').textContent = t(m.arms ? 'Hands up!' : 'Step back');
+    $('see').textContent = t(!m.arms ? 'I need to see both your shoulders.' : m.legs || $('seated').checked ? 'I can see you. Lift both hands to start.' : 'Lift both hands to start. If you want your legs checked too, step back until they show.');
     ready = raised ? ready || now : 0;
     if (ready && now - ready > 0.4) begin(chosen());
     return;
@@ -419,10 +433,10 @@ function run(d) {
   if (playing()) {
     if (rest > 0) {
       rest = Math.max(0, rest - d);
-      $('how').textContent = rest ? `They are holding on. ${Math.ceil(rest)} seconds.` : MOVES[move()].how;
+      $('how').textContent = !rest ? t(MOVES[move()].how) : Words.now === 'en' ? `They are holding on. ${Math.ceil(rest)} seconds.` : `${t('Rest')}: ${Math.ceil(rest)}`;
     } else if (mode === 'play' && !asking) {
       if (grace > 0) grace -= d; else steady -= d * 0.032;
-      lost = seen ? 0 : lost + d; $('how').textContent = lost > 1.5 ? "I can't see you. Step back a little." : MOVES[move()].how;
+      lost = seen ? 0 : lost + d; $('how').textContent = t(lost > 1.5 ? "I can't see you. Step back a little." : MOVES[move()].how);
     }
     if (coachT && (coachT -= d) <= 0) { coachT = 0; if (mode === 'coach') show('play'); }
     if (later && (laterT -= d) <= 0 && !asking && !S.speaking()) { const f = later; later = null; f(); }
@@ -461,12 +475,26 @@ if (!saved.picked) picked = ['squat', 'pushup'];
 const player = () => $('name').value.trim();
 const CHECK = '<svg class="check" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1f5a45" stroke="#fdf3da" stroke-width="2.6"/><path d="M8.5 15.5l4.6 4.6 8.6-9.4" fill="none" stroke="#fdf3da" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 $('tiles').innerHTML = KINDS.map((m) => `<button data-move="${m}"><span class="window"><svg class="arch" aria-hidden="true"></svg><img src="figures/${m}.png" alt="" class="${m}">${CHECK}</span><span class="word">${MOVES[m].name}</span></button>`).join('');
-$('tongue').innerHTML = CODES.map((t) => `<option value="${t}">${TONGUES[t].name}</option>`).join('');
-$('tongue').value = lang;
-const argue = () => { $('argue').textContent = `Everyone speaks ${TONGUES[lang].name}. Tired? Give an excuse, and they wait.`; };
-$('tongue').onchange = (e) => { lang = e.target.value; Store.choice({ lang }); argue(); };
-argue();
-$('levels').innerHTML = Object.keys(Plan.LEVELS).map((n) => `<button>${n}</button>`).join('');
+// The languages, and under them a way to switch only the words on the screen to English and back.
+const tongues = () => {
+  $('tongue').innerHTML = CODES.map((c) => `<option value="${c}">${TONGUES[c].name}</option>`).join('') + (lang === 'en' ? '' : `<optgroup label="Words on the screen"><option value="words">${Words.now === 'en' ? `Show them in ${TONGUES[lang].name}` : 'Show them in English'}</option></optgroup>`);
+  $('tongue').value = lang;
+};
+// Puts every word on the first page in the language of the moment.
+function speakPage() {
+  Words.apply(document.body);
+  tongues(); argue(); wishSay(); note(...noted);
+  $('page').scrollTop = 0;
+  layout();
+}
+const argue = () => { $('argue').textContent = Words.now === 'en' ? `Everyone speaks ${TONGUES[lang].name}. Tired? Give an excuse, and they wait.` : t('Tired? Argue, and they wait'); };
+$('tongue').onchange = (e) => {
+  // a player who asked for English words keeps them when the voices change
+  if (e.target.value === 'words') Store.choice({ lang, words: Words.now === 'en' ? 'own' : 'en' });
+  else { lang = e.target.value; Store.choice({ lang }); }
+  Words.use(Words.wanted(Store.choice()), speakPage);
+};
+$('levels').innerHTML = Object.keys(Plan.LEVELS).map((n) => `<button data-level="${n}">${n}</button>`).join('');
 // The round asked for by the first page: typed words win while the typing box is open.
 function chosen() {
   const each = Plan.eachAt(level);
@@ -491,15 +519,15 @@ function wishSay() {
   $('tiles').hidden = typing && !sitting;
   $('ask').hidden = !typing || sitting;
   $('typing').hidden = sitting;
-  $('typing').textContent = typing ? 'or tap pictures' : 'or type it';
+  $('typing').textContent = t(typing ? 'or tap pictures' : 'or type it');
   $('typing').setAttribute('aria-pressed', typing);
   for (const b of $('tiles').children) {
     b.setAttribute('aria-pressed', sitting ? b.dataset.move === 'raise' : picked.includes(b.dataset.move));
     b.classList.toggle('dim', sitting && b.dataset.move !== 'raise');
   }
-  for (const b of $('levels').children) b.setAttribute('aria-pressed', b.textContent === level);
-  if (!hint) $('ph').textContent = sitting ? 'Arm raises, sitting down' : typing ? 'Type what you want to do' : 'Tap what you want to do';
-  const today = `Today: ${Plan.total(chosen())}.`, can = 'squats, lunges, push-ups, plank, burpees or arm raises';
+  for (const b of $('levels').children) b.setAttribute('aria-pressed', b.dataset.level === level);
+  if (!hint) $('ph').textContent = sitting ? (Words.now === 'en' ? 'Arm raises, sitting down' : t('Arm raises')) : typing ? 'Type what you want to do' : t('Tap what you want to do');
+  const today = t('Today: {list}.', { list: Plan.total(chosen(), sums) }), can = 'squats, lunges, push-ups, plank, burpees or arm raises';
   $('wishsay').textContent = !typing || sitting ? (sitting || picked.length ? today : '')
     : asks.length ? `${cannot.length ? `I can't check ${Plan.list(cannot)} yet. ` : ''}${today}`
     : cannot.length ? `I can't check ${Plan.list(cannot)} yet. Try ${can}.`
@@ -509,7 +537,7 @@ function wishSay() {
 // Says what is wrong in the heading itself, where the eye already is.
 function tell(text) {
   clearTimeout(hint);
-  $('ph').textContent = text;
+  $('ph').textContent = t(text);
   $('ph').classList.add('tell');
   hint = setTimeout(() => { hint = 0; $('ph').classList.remove('tell'); wishSay(); }, 2600);
 }
@@ -535,7 +563,7 @@ $('tiles').onclick = (e) => {
   Store.choice({ picked });
   wishSay();
 };
-$('levels').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; level = b.textContent === level ? 'Easy' : b.textContent; Store.choice({ level }); wishSay(); };
+$('levels').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; level = b.dataset.level === level ? 'Easy' : b.dataset.level; Store.choice({ level }); wishSay(); };
 $('typing').onclick = () => { typing = !typing; Store.choice({ typing }); wishSay(); layout(); if (typing) $('wish').focus(); };
 $('name').value = typeof saved.name === 'string' ? saved.name.slice(0, 14) : '';
 $('name').oninput = () => Store.choice({ name: player() });
@@ -545,15 +573,15 @@ $('wish').oninput = () => { Store.wish($('wish').value); wishSay(); };
 $('wish').onkeydown = (e) => { if (e.key === 'Enter') start(); };
 $('seated').onchange = wishSay;
 wishSay();
-const note = (text, bad = false) => { $('note').textContent = text; $('note').classList.toggle('tell', bad); };
-let privacy = `Your name and camera picture stay on this device. Stop if anything hurts. Version ${VERSION}.`;
-note(privacy);
+let noted = [['Your name and camera picture stay on this device. Stop if anything hurts.', `Version ${VERSION}.`]], privacy = noted[0];
+function note(parts, bad = false) { noted = [parts, bad]; $('note').textContent = parts.map((x) => t(x)).join(' '); $('note').classList.toggle('tell', bad); }
+Words.use(Words.wanted(saved), speakPage);
 
 /* ---------- how to play ---------- */
 let starting = false;
 function help(thenStart = false) {
   starting = thenStart;
-  $('got').textContent = starting ? 'Start' : 'Got it';
+  $('got').textContent = t(starting ? 'Start' : 'Got it');
   show('help');
   $('got').focus({ preventScroll: true });
 }
@@ -596,7 +624,7 @@ function signTrain() {
   sign.style.transform = `translate(${x - b.left}px,${y - top}px)`;
 }
 $('kuch').onclick = (e) => { e.preventDefault(); openKuch(); };
-addEventListener('message', (e) => { if (e.data === 'back-to-nau-thar' && e.source === $('side').firstElementChild?.contentWindow) { $('side').hidden = true; $('side').replaceChildren(); $('kuch').focus(); } });
+addEventListener('message', (e) => { if (e.data === 'back-to-nau-thar' && e.source === $('side').firstElementChild?.contentWindow) { $('side').hidden = true; $('side').replaceChildren(); $('kuch').focus(); Store.reload(); if (Words.wanted(Store.choice()) !== Words.now) Words.use(Words.wanted(Store.choice()), speakPage); } });
 
 /* ---------- controls ---------- */
 $('cam').onclick = start;
@@ -606,7 +634,7 @@ $('leave').onclick = leave;
 $('hold').onclick = () => hold();
 $('other').onclick = leave;
 $('ok').onclick = () => { coachT = 0; show('play'); };
-$('talk').onclick = () => { if (asking) return; $('el').textContent = 'A good reason buys ten seconds. A bad one makes them wobble.'; show('excuse'); };
+$('talk').onclick = () => { if (asking) return; $('el').textContent = t('A good reason buys ten seconds. A bad one makes them wobble.'); show('excuse'); };
 $('back').onclick = () => show('play');
 // Small painted pictures for the paper slips, in the same order as EXCUSES.
 const ICONS = [
@@ -616,13 +644,13 @@ const ICONS = [
   '<path d="M9 11H23L21 29H11Z" fill="#c77f3a"/><path d="M8.6 7H23.4L23 12H9Z" fill="#fffaf0"/><path d="M13 4q-2-2 0-4M18 4q-2-2 0-4" fill="none"/>',
   '<path d="M4 10Q16 6 28 10 30 18 28 25 16 29 4 25 2 18 4 10Z" fill="#8fb9ae"/><path d="M4 10l-2-3M28 10l2-3M4 25l-2 3M28 25l2 3M10 17q3 3 6 0M18 17q3 3 6 0" fill="none"/>',
 ];
-$('picks').innerHTML = EXCUSES.map((e, i) => `<button type="button"><svg viewBox="0 -2 32 34" stroke="#3b1710" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${ICONS[i]}</svg>${e}</button>`).join('');
-$('picks').onclick = (e) => { const b = e.target.closest('button'); if (b) { show('play'); excuse({ text: b.textContent }); } };
+$('picks').innerHTML = EXCUSES.map((e, i) => `<button type="button" data-n="${i}"><svg viewBox="0 -2 32 34" stroke="#3b1710" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${ICONS[i]}</svg>${e}</button>`).join('');
+$('picks').onclick = (e) => { const b = e.target.closest('button'); if (b) { show('play'); excuse({ text: EXCUSES[b.dataset.n] }); } };
 $('own').onsubmit = (e) => { e.preventDefault(); const t = $('ex').value.trim(); if (!t) return $('ex').focus(); $('ex').value = ''; show('play'); excuse({ text: t }); };
 $('fine').onclick = carryOn;
 $('stop').onclick = leave;
 $('again').onclick = () => begin(after);
-$('snd').onclick = () => ($('snd').textContent = S.toggle() ? 'Sound off' : 'Sound on');
+$('snd').onclick = () => ($('snd').textContent = t(S.toggle() ? 'Sound off' : 'Sound on'));
 addEventListener('resize', paint);
 // on a phone the page grows with what is on it, and the painting takes the rest
 new ResizeObserver(paint).observe($('page'));
@@ -630,7 +658,7 @@ addEventListener('pagehide', closeDevices);
 addEventListener('pageshow', (e) => { if (e.persisted) leave(); }); // back to a page the browser had put to sleep
 function home() { pots($('pots')); $('steps').hidden = Store.streak() > 0; st.close = false; W.setRows(5); steady = 1; $('say').hidden = true; sayT = 0; show('title'); }
 
-Talk.check().then((on) => { if (on) note((privacy = `Your picture stays here. Sarvam speaks, and hears your mic while you play. Stop if anything hurts. Version ${VERSION}.`)); });
+Talk.check().then((on) => { if (on) note((privacy = ['Your picture stays here. Sarvam speaks, and hears your mic while you play. Stop if anything hurts.', `Version ${VERSION}.`])); });
 home();
 paint();
 document.fonts.ready.then(paint);
