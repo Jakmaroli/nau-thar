@@ -268,3 +268,5 @@ html:is([data-words=ta],[data-words=te],[data-words=kn],[data-words=ml]) #judges
 /* a still of the street until the living one is built */
 #art{position:relative}#art::before{content:'';position:absolute;inset:0;background:#17375e url(street.webp) 50% 100%/auto var(--still,100%) no-repeat;transition:opacity .35s}
 .painted #art::before{opacity:0}
+/* before the script has run: the street and an empty page, not half a form */
+body:not([data-page]) #page{background:var(--haldi)}body:not([data-page]) #page>*{visibility:hidden}
