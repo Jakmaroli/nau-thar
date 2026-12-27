@@ -2,6 +2,7 @@
 // say: spoken text. rom: what the bubble shows. en: the meaning.
 import { HAGGLE } from './bargain.js';
 import { KEPT } from './remember.js';
+import { FORM } from './form.js';
 import { SWAP } from './friend.js';
 import { CHEERS, CODES, KINDS, TIPS, TONGUES, roman } from './tongues.js';
 import { HINDI_CAPTIONS, MEANINGS, SHOUTERS, SHOUTS } from './shouts.js';
@@ -153,6 +154,7 @@ const COOL = {
 CAST.bhima.cool = CODES.map((t) => line(t, COOL[t], COOL.en));
 for (const w in KEPT) Object.assign(CAST[w], KEPT[w]); // what they remember when you come back
 CAST.bhima.call = SWAP.call; // two friends, one pyramid
+Object.assign(CAST.bhima, FORM); // help with your form
 CAST.bhima.arrived = CAST.manju.arrived = SWAP.arrived;
 CAST.manju.chai = CODES.map((t) => ({ ...judgeExcuse('my chai is getting cold', undefined, null, undefined, t).line, lang: TONGUES[t].code }));
 export const ANSWERERS = ['bhima', 'manju', 'selvi'];
