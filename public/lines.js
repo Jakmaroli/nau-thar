@@ -31,7 +31,7 @@ const BHIMA = ["Hurry! My shoulder's gone!", "I'm a man, not a wall!", 'Superb!'
 // how many are left, called out because you are too far away to read.
 const HMM = CODES.map((t) => line(t, TONGUES[t].hmm, 'Hmm... is that so?'));
 function coach() {
-  const shouts = (from) => CODES.flatMap((t) => [0, 1].map((i) => ({ ...line(t, CHEERS[t][0].split('|')[from + i], BHIMA[from + i]), rom: CHEERS[t][1].split('|')[from + i] })));
+  const shouts = (from) => CODES.flatMap((t) => [0, 1].map((i) => line(t, CHEERS[t][0].split('|')[from + i], BHIMA[from + i], CHEERS[t][1].split('|')[from + i])));
   const all = { hurry: shouts(0), good: shouts(2), hmm: HMM, count: CODES.flatMap((t) => TONGUES[t].numbers.map((say) => line(t, say))) };
   Object.keys(TIPS).forEach((k, i) => { all[k] = CODES.map((t) => (t === 'hi' ? line(t, HINDI[k]) : line(t, TONGUES[t].tips[i], TIPS[k]))); });
   return all;
@@ -39,7 +39,7 @@ function coach() {
 
 // The others, in the language you chose as well. hurry and good hold two for each language, climb one.
 function crew(who) {
-  const w = SHOUTERS.indexOf(who), shout = (t, i) => ({ ...line(t, SHOUTS[t][w][i], MEANINGS[w][i]), ...(t === 'hi' && { rom: HINDI_CAPTIONS[w][i] }) });
+  const w = SHOUTERS.indexOf(who), shout = (t, i) => line(t, SHOUTS[t][w][i], MEANINGS[w][i], t === 'hi' ? HINDI_CAPTIONS[w][i] : undefined);
   const all = (list) => CODES.flatMap((t) => list.map((i) => shout(t, i)));
   return { hurry: all([0, 1]), climb: all([2]), good: all([3, 4]), hmm: HMM };
 }
