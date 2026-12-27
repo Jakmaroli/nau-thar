@@ -122,7 +122,7 @@ const MOVED = {
   ml: (s) => s.replace(/ङ\u094Dङ/g, 'ङ\u094Dग').replace(/ञ\u094Dञ|(?<![\u0900-\u097F])ञ/g, 'न\u094Dज').replace(/न\u094Dर/g, 'न\u094D\u0978').replace(/त\u094Dत|त/g, 'थ'),
 };
 // Words that everybody spells their own way.
-const USUAL = { naheen: 'nahi', yaheen: 'yahin', aseen: 'asin', vichch: 'vich', dosat: 'dost', lavakar: 'lavkar', jabaradast: 'jabardast', jabaradasta: 'jabardast', zabaradasat: 'zabardast', supar: 'super', supara: 'super', supaar: 'super', soopar: 'super', sooppar: 'super', chooppar: 'suPer', mun: 'mu', taraph: 'taraf', phon: 'phone', egjaam: 'exam', tee: 'tea' };
+const USUAL = { ih: 'eh', ihee: 'ehi', uh: 'oh', uhee: 'ohi', bass: 'bas', svalpa: 'swalpa', naheen: 'nahi', yaheen: 'yahin', aseen: 'asin', vichch: 'vich', dosat: 'dost', lavakar: 'lavkar', jabaradast: 'jabardast', jabaradasta: 'jabardast', zabaradasat: 'zabardast', supar: 'super', supara: 'super', supaar: 'super', soopar: 'super', sooppar: 'super', chooppar: 'suPer', mun: 'mu', taraph: 'taraf', phon: 'phone', egjaam: 'exam', tee: 'tea' };
 const HINDI = { mainne: 'maine', men: 'mein', ham: 'hum', yah: 'yeh', vo: 'wo', vahee: 'wahi', kyon: 'kyun', donon: 'dono', gae: 'gaye', nae: 'naye', karen: 'karein', oopar: 'upar', jaanavar: 'jaanwar', sirph: 'sirf', skvaat: 'squat', piraamid: 'pyramid', plaink: 'plank', saaid: 'side', kaimre: 'camera' };
 const SHORT = { aa: 'a', ee: 'i', oo: 'u' };
 export function roman(text, code) {
