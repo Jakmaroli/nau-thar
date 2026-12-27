@@ -150,7 +150,7 @@ async function words(req, res, lang) {
     const left = LONG.filter((s) => !Object.hasOwn(kept, s));
     if (!left.length) return kept;
     const groups = [[]];
-    for (const s of left) { if (groups.at(-1).join('\n').length + s.length > 900) groups.push([]); groups.at(-1).push(s); }
+    for (const s of left) { if (groups.at(-1).join('\n').length + groups.at(-1).length * 5 + s.length > 900) groups.push([]); groups.at(-1).push(s); }
     const ask = (text) => {
       const d = today(), p = player(req);
       if (d.lines >= setting('DAILY_LINES', 600) || p.lines >= setting('PLAYER_LINES', 300)) throw refuse(429, 'Daily limit reached');
@@ -161,9 +161,10 @@ async function words(req, res, lang) {
     const keep = (s, to) => { kept[s] = usable(s, to, lang) ? to : ''; };
     try {
       for (const group of groups) {
-        const back = (await ask(group.join('\n'))).split(/\n+/).map((x) => x.trim());
-        if (back.length === group.length) group.forEach((s, i) => keep(s, back[i]));
-        else for (const s of group) keep(s, await ask(s));
+        // Mayura may drop the line breaks, so every line carries its number: [1] ... [2] ...
+        const back = (await ask(group.map((s, i) => `[${i + 1}] ${s}`).join('\n'))).split(/\[\s*(\d+)\s*\]/), found = new Map();
+        for (let i = 1; i < back.length; i += 2) found.set(+back[i], back[i + 1].trim());
+        for (const [i, s] of group.entries()) keep(s, found.get(i + 1) || await ask(s));
       }
     } catch (e) { console.error(`Words failed: ${TONGUES[lang].name}. ${why(e)}`); }
     await mkdir(CACHE, { recursive: true });

@@ -33,7 +33,9 @@ before(async () => {
 });
 after(() => { fake.close(); server.close(); });
 const COW = { Kannada: 'ಹಸುನಾ?', Tamil: 'மாடா?', Bengali: 'গরু?' };
-const translated = (body) => { const { input } = JSON.parse(Buffer.from(body, 'latin1').toString()); return input.split('\n').map((l) => (l === 'Go lower' ? 'Go lower' : 'ಪದ ' + l.length)).join('\n'); };
+const translated = (body) => { const { input } = JSON.parse(Buffer.from(body, 'latin1').toString()); 
+  // like the real one, it loses the line breaks
+  return input.split('\n').map((l) => { const [, n = '', s] = l.match(/^(\[\d+\] )?(.*)$/); return n + (s === 'Go lower' ? 'Go lower' : 'ಪದ ' + s.length); }).join(' '); };
 let person = 0; // each test talks as a different player
 const post = (body, headers = {}) => fetch(base + '/api/talk', { method: 'POST', body, headers: { 'x-forwarded-for': `10.0.0.${++person}`, ...headers } });
 const talk = async (body) => { calls = []; return (await (await post(JSON.stringify(body))).text()).trim().split('\n').map((l) => JSON.parse(l)); };
@@ -216,7 +218,7 @@ test('the longer words are translated once, and an unusable one stays in English
   assert.match(all['Lift your hips'], /^ಪದ/);
   assert.ok(!('Go lower' in all));
   const sent = calls.filter((c) => c.url === '/translate').map((c) => JSON.parse(Buffer.from(c.body, 'latin1').toString()));
-  assert.ok(sent.length > 1 && sent.every((b) => b.input.length <= 1000 && b.model === 'mayura:v1' && b.target_language_code === 'kn-IN'));
+  assert.ok(sent.length > 1 && sent.length < 10 && sent.every((b) => b.input.length <= 1000 && b.model === 'mayura:v1' && b.target_language_code === 'kn-IN'));
   calls = [];
   assert.deepEqual(await (await get('kn')).json(), all);
   assert.equal(calls.length, 0);
