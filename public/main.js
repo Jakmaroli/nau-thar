@@ -162,10 +162,11 @@ const POT = (broken, today) => {
 };
 function pots(el) {
   const n = Store.streak(), now = new Date();
+  const weekday = new Intl.DateTimeFormat(Words.now === 'en' ? 'en-IN' : TONGUES[Words.now].code.replace('od', 'or'), { weekday: 'short' });
   el.classList.toggle('has', n > 0);
   el.innerHTML = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i, 12);
-    return `<span>${POT(Store.done(d), i === 6)}${i === 6 ? t('Today') : d.toLocaleDateString(Words.now === 'en' ? 'en-IN' : TONGUES[Words.now].code.replace('od', 'or'), { weekday: 'short' })}</span>`;
+    return `<span>${POT(Store.done(d), i === 6)}${i === 6 ? t('Today') : weekday.format(d)}</span>`;
   }).join('') + `<p>${Words.now !== 'en' ? `${t('Day {n}', { n: Store.dayNumber() })}. ${Store.done() ? '' : t("Break today's pot to keep going.")}` : n ? `${n} ${n === 1 ? 'day' : 'days'} in a row.${Store.done() ? '' : " Break today's pot to keep going."}` : "Break today's pot to start a streak."}</p>`;
 }
 
