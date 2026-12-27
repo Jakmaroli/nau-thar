@@ -15,7 +15,7 @@ const SAID = {
   od: 'ସାଙ୍ଗ, ଶୀଘ୍ର ଆସ! ମୁଁ ସମସ୍ତଙ୍କୁ ଧରିଛି!|ନୂଆ ହାତ ଆସିଗଲା! ସମସ୍ତେ ଧରି ରୁହ!',
   en: EN.join('|'),
 };
-const lines = (k) => CODES.map((t) => { const say = SAID[t].split('|')[k]; return { say, rom: t === 'en' ? say : roman(say, t), en: t === 'en' ? '' : EN[k], lang: TONGUES[t].code }; });
+const lines = (k) => CODES.map((t) => { const say = SAID[t].split('|')[k]; return { say, get rom() { return t === 'en' ? say : roman(say, t); }, en: t === 'en' ? '' : EN[k], lang: TONGUES[t].code }; });
 export const SWAP = { call: lines(0), arrived: lines(1) };
 
 // Whole words only. In these scripts \b sees no letters, so the ends are spelled out.
