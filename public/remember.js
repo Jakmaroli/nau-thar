@@ -21,7 +21,7 @@ const SAID = {
 };
 const line = (t, k, n) => {
   const put = (words, code) => words.replace('{n}', TONGUES[code].numbers[n - 1] || n), en = put(EN[k], 'en'), say = t === 'en' ? en : put(SAID[t].split('|')[k], t);
-  return { say, rom: t === 'en' ? en : roman(say, t), en: t === 'en' ? '' : en, lang: TONGUES[t].code };
+  return { say, get rom() { return t === 'en' ? en : roman(say, t); }, en: t === 'en' ? '' : en, lang: TONGUES[t].code };
 };
 const each = (ks, count = 1) => CODES.flatMap((t) => (count > 1 ? Array.from({ length: count }, (_, i) => line(t, ks[0], i + 1)) : ks.map((k) => line(t, k, 1))));
 export const KEPT = {
