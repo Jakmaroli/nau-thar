@@ -64,11 +64,11 @@ async function read(req, max) {
 
 /* ---------- limits, so nobody can use up the Sarvam credits ---------- */
 const CACHE = process.env.CACHE_DIR || join(ROOT, '.cache'), COUNT = join(CACHE, 'today.json'), BUSY = 12;
-let day = { date: '', talks: 0, lines: 0 }, players = new Map(), now = 0;
+let day = { date: '', talks: 0, lines: 0, words: 0 }, players = new Map(), now = 0;
 try { day = { ...day, ...JSON.parse(readFileSync(COUNT, 'utf8')) }; } catch {}
 function today() {
   const date = new Date().toDateString();
-  if (day.date !== date) { day = { date, talks: 0, lines: 0 }; players = new Map(); }
+  if (day.date !== date) { day = { date, talks: 0, lines: 0, words: 0 }; players = new Map(); }
   return day;
 }
 // Kept on disk too, so a restart doesn't hand out a fresh allowance.
@@ -152,9 +152,9 @@ async function words(req, res, lang) {
     const groups = [[]];
     for (const s of left) { if (groups.at(-1).join('\n').length + groups.at(-1).length * 5 + s.length > 900) groups.push([]); groups.at(-1).push(s); }
     const ask = (text) => {
-      const d = today(), p = player(req);
-      if (d.lines >= setting('DAILY_LINES', 600) || p.lines >= setting('PLAYER_LINES', 300)) throw refuse(429, 'Daily limit reached');
-      d.lines++; p.lines++; remember();
+      const d = today();
+      if (d.words >= setting('DAILY_WORDS', 1000)) throw refuse(429, 'Daily limit reached');
+      d.words++; remember();
       return translate(text, lang);
     };
     // One that comes back unusable is kept as empty: it stays in English and isn't asked for again.
