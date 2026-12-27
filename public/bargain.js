@@ -25,7 +25,7 @@ export const HAGGLE = Object.fromEntries(KINDS.map((kind, k) => [kind, CODES.fla
   const words = SAID[t].split('|')[k], make = (n) => {
     // past twenty the number is written in digits, which every voice can read
     const say = words.replace('{n}', TONGUES[t].numbers[n - 1] || n), en = cap(EN[k].replace('{n}', TONGUES.en.numbers[n - 1] || n));
-    return { say: t === 'en' ? en : say, rom: t === 'en' ? en : roman(say, t), en: t === 'en' ? '' : en, lang: TONGUES[t].code };
+    return { say: t === 'en' ? en : say, get rom() { return t === 'en' ? en : roman(say, t); }, en: t === 'en' ? '' : en, lang: TONGUES[t].code };
   };
   return k < 3 ? Array.from({ length: TOP }, (_, i) => make(i + 1)) : [make(1)];
 })]));
