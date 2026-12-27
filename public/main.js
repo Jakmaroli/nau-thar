@@ -2,6 +2,7 @@
 import * as W from './street.js';
 import { MOVES } from './moves.js';
 import { answer, hearOffer, terms } from './bargain.js';
+import { Calls } from './form.js';
 import { ANSWERERS, CAST, EXCUSES, REST, isPain, judgeExcuse } from './lines.js';
 import { CODES, TONGUES } from './tongues.js';
 import * as Words from './words.js';
@@ -238,10 +239,14 @@ function teach(last) {
   coachT = 6;
   show('coach');
 }
+// Mistakes are counted for one exercise at a time, and everyone stops to watch once at most in each.
+let slips = {}, watched = false, misses = 0, needed = 0, calls = new Calls();
+function fresh() { slips = {}; watched = false; st.hold = false; calls = new Calls(); if (move() === 'squat') S.ready('bhima', ['more', 'yes'], nth()); }
 function begin(p) {
   round++;
   greetings = []; turn = mine = theirs = 0;
   plan = whole = p; stage = 0; left = plan[0][1]; steady = 1; rest = 0; asking = false; wobble = 0; faults = 0; coachT = 0; nag = 3; later = null; cheered = false; haggle = deal = null;
+  fresh();
   const m = Store.memory();
   used = { cats: new Set(), today: [], earlier: m.earlier, before: m.before };
   st.bend = st.lift = 0; st.close = true;
@@ -288,7 +293,7 @@ function rep(fault) {
     W.climb();
     left = plan[++stage][1];
     const kept = move() !== last && deal;
-    if (move() !== last) { judge = new JUDGES[move()](); haggle = deal = null; }
+    if (move() !== last) { judge = new JUDGES[move()](); haggle = deal = null; fresh(); }
     // the one you made a deal with says you kept it, otherwise the one who has just climbed up says so
     if (kept) { steady = 1; Store.last({ deal: 'kept' }); tellDeal(kept.who, 'kept'); } else shout('climb', EVERYONE.find((w) => CAST[w].row === st.rows - 1));
     turnSide(last);
@@ -367,7 +372,7 @@ function swapping(body, raised, now) {
   if (up && now - up > 0.6) swapped();
 }
 function swapped() {
-  turn = 1 - turn; faults = 0; suspect = null;
+  turn = 1 - turn; faults = 0; suspect = null; fresh();
   judge = new JUDGES[move()](); // the new one may be taller
   carryOn();
   tellDeal(st.rows > 1 ? 'manju' : 'bhima', 'arrived');
@@ -607,7 +612,14 @@ function onPoints(img, world, aspect) {
   off = r.ready === false ? off + Math.min(0.5, now - (onPoints.at || now)) : 0;
   onPoints.at = now;
   const a = r.amount;
-  swing(a);
+  swing(st.hold ? 0 : a);
+  if (r.depth !== undefined && !rest && !asking && !haggle) {
+    const call = calls.push(r.depth, now);
+    // "yes" follows his own "a bit more", so it may cut that short. Nothing else is cut.
+    const free = call === 'yes' ? calls.heard : !S.speaking();
+    if (call) calls.heard = free;
+    if (call && free) { tellDeal('bhima', call); cheering = true; } // the number may come right after
+  }
   if (r.rep) rep(r.rep.fault);
 }
 
