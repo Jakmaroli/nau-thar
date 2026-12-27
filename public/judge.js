@@ -143,7 +143,8 @@ export class Squat extends Smooth {
         this.low = null;
       }
     }
-    return { seen: true, amount: clamp((this.tall - 6 - this.k) / 72), rep: this.any.push(rep, true, m, E, t) };
+    // depth: 0 standing, 1 deep enough to count for this person
+    return { seen: true, amount: clamp((this.tall - 6 - this.k) / 72), depth: Math.max(0, (this.tall - 6 - this.k) / (this.tall - 6 - LIMIT.depth)), rep: this.any.push(rep, true, m, E, t) };
   }
 }
 
