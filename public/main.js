@@ -18,6 +18,7 @@ import { openMic } from './mic.js';
 import { openEye } from './eye.js';
 import { drawBorder } from './border.js';
 import { frame, niche } from './niche.js';
+import { openReel } from './reel.js';
 import { ROUND, sample } from './watch.js';
 import { greeting } from './remember.js';
 import { callsFriend } from './friend.js';
@@ -91,8 +92,9 @@ function layout() {
   W.view.rect = box($('art'));
   st.headroom = far && mode === 'end' ? 0 : far ? W.view.rect.height < 260 ? 0 : Math.min(110, W.view.rect.height * 0.13) : narrow() && (playing() || mode === 'watch') ? Math.min(76, W.view.rect.height * 0.16) : 0;
   const slot = document.querySelector(`[data-mode=${mode}] .slot`);
-  const guide = !!slot && slot.offsetHeight > 120 && (mode === 'end' || mode === 'pause') || !!slot && mode === 'watch';
-  const video = !!slot && !!eye && (mode === 'setup' || mode === 'play' || mode === 'swap') && slot.offsetHeight > 60;
+  const guide = !!slot && slot.offsetHeight > 120 && (mode === 'end' || mode === 'pause') || !!slot && mode === 'watch' && !film;
+  const watched = !!slot && mode === 'watch' && film, video = watched || !!slot && !!eye && (mode === 'setup' || mode === 'play' || mode === 'swap') && slot.offsetHeight > 60;
+  $('film').hidden = !watched;
   $('you').hidden = !video;
   // On camera a small figure keeps showing the right form beside your own picture.
   const beside = video && mode === 'play';
@@ -106,7 +108,7 @@ function layout() {
   if (teaching) { const r = box($('win')), w = Math.min(r.width, r.height * (MOVES[move()].wide ? 2 : 1.05)); frames.push([r.left + (r.width - w) / 2, r.top, w, r.height, '#1f4a63']); }
   else if (stacked) { const r = box($('win')), h = (r.height - 10) / 2; frames.push([r.left, r.top, r.width, h, '#d9ab6a', 'You'], [r.left, r.top + h + 10, r.width, h, '#1f4a63', 'Do this']); }
   else if (mode === 'coach') { const r = box($('win')), w = (r.width - 12) / 2; frames.push([r.left, r.top, w, r.height, '#d9ab6a'], [r.left + w + 12, r.top, w, r.height, '#1f4a63']); }
-  else if (guide || video) { const r = box(slot), a = video && (eye.aspect || 4 / 3), w = video ? Math.min(r.width, (r.height - 14) * a + 14) : Math.min(r.width, r.height * (mode === 'watch' && MOVES[move()].wide ? 2 : 0.92)), h = video ? (w - 14) / a + 14 : r.height; frames.push([r.left + (r.width - w) / 2, r.top + (r.height - h) / 2, w, h, '#1f4a63']); }
+  else if (guide || video) { const r = box(slot), a = video && (watched ? 4 / 3 : eye.aspect || 4 / 3), w = video ? Math.min(r.width, (r.height - 14) * a + 14) : Math.min(r.width, r.height * (mode === 'watch' && MOVES[move()].wide ? 2 : 0.92)), h = video ? (w - 14) / a + 14 : r.height; frames.push([r.left + (r.width - w) / 2, r.top + (r.height - h) / 2, w, h, '#1f4a63']); }
   if (beside) { const r = box($('guide')), h = Math.min(r.height, r.width * (MOVES[move()].wide ? 0.95 : 2)); frames.push([r.left, r.top + (r.height - h) / 2, r.width, h, '#1f4a63']); }
   const key = JSON.stringify([frames, video]);
   if (key !== drawn) {
@@ -820,21 +822,25 @@ $('got').onclick = () => {
 /* ---------- watch a round ---------- */
 // For someone who wants to see the game without standing up. No camera, no microphone, and it never counts as a day.
 let script = null, wait = 0, listen = 0, shaky = 0, number = 0, agreed = 0, caption = '';
+let film = false, reel = null; // film: the round shows people on film. reel: it has loaded
 const board = () => { $('wm').textContent = `${t(MOVES[move()].far)}${number ? ` ${number}` : ''}`; $('wt').textContent = agreed ? `${t('Deal: {n}', { n: agreed })}. ${t(caption)}` : t(caption); };
 const pose = (a) => { W.coach.at = a; swing(a); };
 const act = {
-  exercise(i) { stage = i; number = i < 4 ? plan[i][1] : 0; pose(0); board(); layout(); },
+  exercise(i) { stage = i; reel?.exercise(i); number = i < 4 ? plan[i][1] : 0; pose(0); board(); layout(); },
   tell(words) { caption = words; board(); layout(); },
   // one slow rep: down and up, or up and down
   *rep(n) {
-    for (let u = 0; u < 1; u += (yield 0) / 1.45) pose(Math.sin(Math.PI * Math.min(1, u)) ** 1.3);
+    if (reel) yield* act.until(reel.cue());
+    else for (let u = 0; u < 1; u += (yield 0) / 1.45) pose(Math.sin(Math.PI * Math.min(1, u)) ** 1.3);
     pose(0); number = n; st.joy = 0.8; S.fx.good(); board();
     if (n && !S.speaking()) S.speak('bhima', 'count', nth() * 20 + n - 1);
   },
-  *reach() { for (let u = 0; u < 1; u += (yield 0) / 1.4) pose(u * (2 - u)); pose(1); },
+  // the film sets the pace. If it gets stuck, the round goes on without it
+  *until(cue) { for (let stuck = 0, last = -1; reel.v.currentTime < cue && stuck < 4;) { pose(reel.depth); const d = yield 0, now = reel.v.currentTime; stuck = now === last ? stuck + d : 0; last = now; } },
+  *reach() { if (reel) yield* act.until(reel.cue()); else for (let u = 0; u < 1; u += (yield 0) / 1.4) pose(u * (2 - u)); pose(1); },
   *rest(n) { for (; n > 0; n--) { $('wm').textContent = `${t('Rest')} ${n}`; yield 1; } board(); },
   // someone else steps up to the carpet
-  friend() { W.coach.friend = true; st.joy = 1.5; S.fx.good(); tellDeal('manju', 'arrived'); },
+  friend() { W.coach.friend = true; reel?.next(); st.joy = 1.5; S.fx.good(); tellDeal('manju', 'arrived'); },
   climb(quiet) { W.climb(); if (!quiet) shout('climb', EVERYONE.find((w) => CAST[w].row === st.rows - 1)); },
   shout: (kind) => shout(kind),
   wobble: (a) => { shaky = a; },
@@ -843,7 +849,7 @@ const act = {
   chai(who) { const l = CAST[who].chai[nth()]; say(CAST[who].row, CAST[who].name, l.rom, l.en, 5); S.speak(who, 'chai', nth()); },
   deal(n) { agreed = n; if (n) number = n; board(); },
   smash() { sayT = 0; $('say').hidden = true; S.hush(); W.smash(); st.joy = 6; S.fx.smash(); },
-  done() { script = null; caption = "That was a sample. Now it's your turn!"; $('wm').textContent = t('Break the pot'); $('wt').textContent = t(caption); $('rerun').hidden = false; $('enough').textContent = t('First page'); layout(); $('rerun').focus({ preventScroll: true }); },
+  done() { script = null; reel?.close(); caption = "That was a sample. Now it's your turn!"; $('wm').textContent = t('Break the pot'); $('wt').textContent = t(caption); $('rerun').hidden = false; $('enough').textContent = t('First page'); layout(); $('rerun').focus({ preventScroll: true }); },
 };
 function watch() {
   S.wake(); S.hush();
@@ -852,20 +858,24 @@ function watch() {
   st.bend = st.lift = 0; st.close = true;
   W.setRows(1);
   stage = 0; W.coach.friend = false;
-  script = sample(act);
   $('rerun').hidden = true;
+  film = true; reel = script = null;
+  act.exercise(0); caption = ''; board();
+  const mine = round, start = (r) => { if (mine !== round || mode !== 'watch') return r?.close(); reel = r; film = !!r; script = sample(act); layout(); };
+  openReel($('film')).then(start, (e) => { console.warn(e); start(null); });
   $('enough').textContent = t('Stop watching');
   show('watch');
   $('enough').focus({ preventScroll: true });
 }
 function watching(d) {
+  if (script) reel?.keep();
   if (!script || (wait -= d) > 0) return;
   // a slow voice may finish its line, but never holds up the round for long
   if (listen > 0 && S.speaking()) { listen -= d; return; }
   const next = script.next(d).value ?? 0;
   wait = next.secs ?? next; listen = next.heard ? 3 : 0;
 }
-function unwatch() { script = null; shaky = 0; W.coach.at = null; W.coach.friend = false; leave(); signTrain(); $('judges').focus({ preventScroll: true }); }
+function unwatch() { script = null; reel?.close(); reel = null; film = false; $('film').hidden = true; shaky = 0; W.coach.at = null; W.coach.friend = false; leave(); signTrain(); $('judges').focus({ preventScroll: true }); }
 $('judges').onclick = $('rerun').onclick = () => W.open().then(watch).catch((e) => console.error(e)); // the round needs the living painting
 $('enough').onclick = unwatch;
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode === 'watch') unwatch(); });
