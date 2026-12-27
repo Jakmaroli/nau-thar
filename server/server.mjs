@@ -25,7 +25,7 @@ const { VERSION } = await import('../public/version.js');
 const { CITY, MOODS, SPEAKERS, script } = await import('../public/kuch-nahi/lines.js');
 const { TONGUES } = await import('../public/tongues.js');
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
 const hasKey = () => !!process.env.SARVAM_API_KEY;
 const setting = (name, usual) => { const n = Number(process.env[name] || usual); return Number.isFinite(n) && n >= 0 ? n : usual; };
 // The page may only talk to this server, so nothing on it can send the camera or your words anywhere else.
