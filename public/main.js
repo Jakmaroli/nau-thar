@@ -707,7 +707,7 @@ const tongues = () => {
 // Puts every word on the first page in the language of the moment.
 function speakPage() {
   Words.apply(document.body);
-  tongues(); argue(); wishSay(); note(...noted);
+  tongues(); argue(); wishSay(); note(...noted); pots($('pots'));
   $('page').scrollTop = 0;
   layout();
 }
