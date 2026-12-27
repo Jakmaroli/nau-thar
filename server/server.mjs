@@ -284,7 +284,7 @@ export const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_
     if (path === '/api/talk') return req.method === 'POST' ? await talk(req, res) : json(res, 405, { error: 'Not allowed' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Not allowed' });
     if (path === '/api/health') return json(res, 200, { sarvam: hasKey() });
-    const m = path.match(/^\/api\/line\/(\w{1,20})\/(\w{1,20})\/(\d{1,3})$/);
+    const m = path.match(/^\/api\/line\/(\w{1,20})\/(\w{1,20})\/(\d{1,4})$/);
     if (m) return await fixedLine(req, res, m[1], m[2], +m[3]);
     const w = path.match(/^\/api\/words\/(\w\w)$/);
     if (w) return await words(req, res, w[1]);

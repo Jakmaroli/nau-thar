@@ -185,6 +185,13 @@ test('one player cannot use up all the new lines', async () => {
   try { assert.equal((await fetch(base + '/api/mood/bn-IN/sad/m')).status, 429); assert.equal((await fetch(base + '/api/mood/od-IN/sad/f')).status, 200); } finally { delete process.env.PLAYER_LINES; console.error = old; }
   assert.equal(calls.length, 0);
 });
+test('the last line of every kind can be asked for, English bargaining included', async () => {
+  const { CAST } = await import('../public/lines.js');
+  for (const who of ['bhima', 'manju', 'selvi']) for (const kind in CAST[who]) if (Array.isArray(CAST[who][kind]) && CAST[who][kind].at(-1)?.say) {
+    const url = `${base}/api/line/${who}/${kind}/${CAST[who][kind].length - 1}`;
+    assert.notEqual((await fetch(url)).status, 404, url);
+  }
+});
 test('the page may only talk to its own server', async () => {
   const r = await fetch(base + '/');
   assert.match(r.headers.get('content-security-policy'), /default-src 'self'/);
