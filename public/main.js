@@ -250,6 +250,7 @@ function practise() {
   needed = move() === 'plank' ? 3 : 1; // a plank is counted in seconds, and one second is too short to show anything
   haggle = null; later = null;
   st.hold = true; st.bend = st.lift = 0;
+  $('ct').textContent = t('Show them one good one'); // under it stays what to do better
   coachT = 30;
   show('coach');
   tellDeal('bhima', 'watch');
