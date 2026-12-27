@@ -1,5 +1,5 @@
 // The game: what you do on camera, what the pyramid does about it, and which page is showing.
-import * as W from './stage.js';
+import * as W from './street.js';
 import { MOVES } from './moves.js';
 import { answer, hearOffer, terms } from './bargain.js';
 import { ANSWERERS, CAST, EXCUSES, REST, isPain, judgeExcuse } from './lines.js';
@@ -827,7 +827,7 @@ function watching(d) {
   wait = next.secs ?? next; listen = next.heard ? 3 : 0;
 }
 function unwatch() { script = null; shaky = 0; W.coach.at = null; W.coach.friend = false; leave(); signTrain(); $('judges').focus({ preventScroll: true }); }
-$('judges').onclick = $('rerun').onclick = watch;
+$('judges').onclick = $('rerun').onclick = () => W.open().then(watch).catch((e) => console.error(e)); // the round needs the living painting
 $('enough').onclick = unwatch;
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode === 'watch') unwatch(); });
 
@@ -915,7 +915,10 @@ Talk.check().then((on) => { if (on) note((privacy = ['Your picture stays here. S
 home();
 paint();
 document.fonts.ready.then(paint);
-if (location.hash === '#test') window.NT = { chosen, run, onPoints, fakeEye: (aspect) => { eye = { aspect, close() {} }; seen = true; }, begin, rep, end, excuse, pause, hold, show, home, leave, W, PLANS, Store, paint, set: (v) => (steady = v), watch, get number() { return number; }, swap, swapping, get turn() { return turn; }, get tally() { return [mine, theirs]; }, get asking() { return asking; }, get haggle() { return haggle; }, get deal() { return deal; }, get togo() { return togo(); }, get devices() { return [!!eye, !!mic]; }, get mode() { return mode; }, get rest() { return rest; }, get left() { return left; }, get stage() { return stage; }, get steady() { return steady; } };
+// Let the page show itself first. Building the painting keeps a slow phone busy for a moment.
+const shown = new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+const painted = shown.then(W.open).then(paint).catch((e) => console.error(e));
+if (location.hash === '#test') { await painted; window.NT = { chosen, run, onPoints, fakeEye: (aspect) => { eye = { aspect, close() {} }; seen = true; }, begin, rep, end, excuse, pause, hold, show, home, leave, W, PLANS, Store, paint, set: (v) => (steady = v), watch, get number() { return number; }, swap, swapping, get turn() { return turn; }, get tally() { return [mine, theirs]; }, get asking() { return asking; }, get haggle() { return haggle; }, get deal() { return deal; }, get togo() { return togo(); }, get devices() { return [!!eye, !!mic]; }, get mode() { return mode; }, get rest() { return rest; }, get left() { return left; }, get stage() { return stage; }, get steady() { return steady; } }; }
 else {
   let last = performance.now();
   const loop = (n) => { const d = Math.min(0.05, Math.max(0, (n - last) / 1000)); last = n; if ($('side').hidden) run(d); requestAnimationFrame(loop); };

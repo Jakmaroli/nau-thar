@@ -3,22 +3,16 @@
 import { MOVES, SIT, points } from './moves.js';
 import { V, body, repose, hue, RING, DIP } from './body.js';
 import { painting, potGeo } from './scene.js';
+import { s, coach, view, tall } from './street.js';
 
 const T = window.THREE, PI = Math.PI;
 points();
 const cv = document.getElementById('c');
-export const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const gl = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
 gl.outputEncoding = T.sRGBEncoding;
 gl.autoClear = false;
 const ease = (a, b, k, d) => a + (b - a) * (1 - Math.exp(-k * d));
-
-// strip: a low, wide painting may cut off the top of the tower instead of showing bare sides.
-// headroom: pixels of sky kept free at the top. skip: move without drawing, for tests.
-// rows: tiers standing. bend: squat depth. lift: arms raised. wob: how much it shakes. joy: seconds of cheering left.
-export const s = { rows: 1, bend: 0, lift: 0, wob: 0, joy: 0, close: true, headroom: 0, train: false, skip: false, strip: false };
-export const coach = { on: false, kind: 'lean', move: 'squat', rects: [], at: null, friend: false }; // kind null shows only the right form, at sets how far into the move it is, friend shows the second player
-export const view = { rect: null };
 
 const A = painting();
 let t = 0, fell = 0, broke = -1, px = 0, qx = 0, camH = 11.6;
@@ -212,8 +206,7 @@ function into(r, h) {
 // The view starts close on the people and pulls back as the tower grows.
 function drawPainting(r, h, d) {
   const asp = r.width / r.height;
-  const H = Math.max((s.close && !fell && broke < 0 ? 6 + s.rows * 1.22 : 11.7) / (1 - s.headroom / r.height), 4.9 / asp);
-  const near = s.strip ? Math.min(H, 24 / asp) : H;
+  const near = tall(r, !s.close || fell || broke >= 0);
   camH = d ? ease(camH, near, 1.8, d) : near;
   const y = camH / 2 - 1.4;
   qx = ease(qx, still ? 0 : px, 3, d);
