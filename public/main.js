@@ -62,6 +62,7 @@ document.addEventListener('visibilitychange', stayAwake);
 
 function show(m) {
   mode = m;
+  if (m !== 'coach') st.hold = false;
   stayAwake();
   document.querySelectorAll('[data-mode]').forEach((e) => (e.hidden = e.dataset.mode !== m));
   document.body.dataset.page = m;
@@ -71,6 +72,7 @@ function show(m) {
   document.body.classList.toggle('far', far);
   $('page').scrollTop = 0;
   S.beat.play = m === 'play' || m === 'coach' || m === 'excuse' || m === 'watch';
+  if (st.hold) S.beat.play = false;
   st.strip = opening();
   // the first page and How to play are wider than the others
   const wasFirst = first;
@@ -242,6 +244,18 @@ function teach(last) {
 // Mistakes are counted for one exercise at a time, and everyone stops to watch once at most in each.
 let slips = {}, watched = false, misses = 0, needed = 0, calls = new Calls();
 function fresh() { slips = {}; watched = false; st.hold = false; calls = new Calls(); if (move() === 'squat') S.ready('bhima', ['more', 'yes'], nth()); }
+// The same mistake twice: everyone freezes and watches until you have done one good one.
+function practise() {
+  watched = true; misses = 0;
+  needed = move() === 'plank' ? 3 : 1; // a plank is counted in seconds, and one second is too short to show anything
+  haggle = null; later = null;
+  st.hold = true; st.bend = st.lift = 0;
+  coachT = 30;
+  show('coach');
+  tellDeal('bhima', 'watch');
+}
+// Not there yet, but nobody should be stuck here.
+function letGo() { faults = 0; coachT = 0; steady = Math.max(steady, 0.7); show('play'); grace = 3; tellDeal('bhima', 'enough'); }
 function begin(p) {
   round++;
   greetings = []; turn = mine = theirs = 0;
@@ -266,19 +280,26 @@ function rep(fault) {
   // The light tracker shakes more, so on a slow device a mistake has to show twice in a row before the coach steps in.
   if (fault && eye?.slow && fault !== suspect) { suspect = fault; fault = null; }
   else suspect = null;
-  if (fault && ++faults < 3) {
+  if (fault && (++faults < 3 || st.hold)) {
     steady = Math.max(0.3, steady - 0.15);
     S.fx.bad();
     const f = MOVES[move()].faults[fault];
     $('ct').textContent = t(f[0]);
     $('cp').textContent = t(f[1]);
     W.coach.move = move(); W.coach.kind = fault;
+    slips[fault] = (slips[fault] || 0) + 1;
+    if (st.hold) {
+      if (++misses > 1) return letGo();
+      return advise(fault, f[2], f[3]);
+    }
+    if (slips[fault] > 1 && !watched) return practise();
     coachT = 9;
     show('coach');
     advise(fault, f[2], f[3]);
     return;
   }
-  const fixed = faults > 0;
+  if (st.hold && --needed > 0) return;
+  const shown = st.hold, fixed = faults > 0;
   faults = 0;
   if (mode === 'coach') show('play');
   coachT = 0;
@@ -298,6 +319,7 @@ function rep(fault) {
     if (kept) { steady = 1; Store.last({ deal: 'kept' }); tellDeal(kept.who, 'kept'); } else shout('climb', EVERYONE.find((w) => CAST[w].row === st.rows - 1));
     turnSide(last);
   }
+  else if (shown && !asking && !haggle) tellDeal('bhima', 'proper');
   // a number may cut a cheer short, but nothing else
   else if (!asking && !haggle && (cheering || !S.speaking())) { cheering = false; if (fixed) shout('good'); else count(Plan.togo(plan, stage, left)); }
   hud();
@@ -634,7 +656,7 @@ function run(d) {
       else if (grace > 0) grace -= d; else steady -= d * 0.032;
       lost = seen ? 0 : lost + d; $('how').textContent = t(lost > 1.5 ? "I can't see you. Step back a little." : MOVES[move()].how);
     }
-    if (coachT && (coachT -= d) <= 0) { coachT = 0; if (mode === 'coach') show('play'); }
+    if (coachT && (coachT -= d) <= 0) { coachT = 0; if (st.hold) letGo(); else if (mode === 'coach') show('play'); }
     if (later && (laterT -= d) <= 0 && !asking && !S.speaking()) { const f = later; later = null; f(); }
     if (steady <= 0) end(false);
     else if (steady < 0.6 && mode === 'play' && !asking && !rest && !S.speaking() && !haggle && (nag -= d) <= 0) { if (deal) tellDeal(deal.who, 'promise'); else shout('hurry'); nag = 4.5; }
