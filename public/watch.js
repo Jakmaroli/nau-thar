@@ -1,6 +1,7 @@
-// "Judges: watch a round". A sample of about a minute, acted by the painted person. Nobody is on camera and nothing is saved.
+// "Judges: watch a round". A sample of about a minute and a half, with people on film (reel.js), or the painted person if the film does not load.
+// The camera stays off and nothing is saved.
 // Every yield is a pause in seconds. A pause with `heard` also waits until the one speaking has finished.
-export const ROUND = [['squat', 4], ['lunge', 5], ['pushup', 10], ['raise', 4], ['reach', 1]];
+export const ROUND = [['lunge', 4], ['squat', 5], ['pushup', 10], ['raise', 4], ['reach', 1]];
 
 export function* sample(g) {
   const heard = (secs) => ({ secs, heard: true });
@@ -14,7 +15,7 @@ export function* sample(g) {
   yield heard(1.8);
 
   g.exercise(1);
-  yield* reps(5, 3);
+  yield* reps(5, 2);
   g.tell('Slow down, and they wobble and shout.');
   g.wobble(0.75);
   yield 1.2;
@@ -26,7 +27,7 @@ export function* sample(g) {
   g.wobble(0);
   g.chai('manju');
   yield* g.rest(5);
-  yield* reps(3, 0);
+  yield* reps(2, 0);
   g.climb();
   yield heard(1.8);
 
