@@ -1,17 +1,17 @@
-@font-face{font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-bengali.woff2);unicode-range:U+980-9FF,U+964-965,U+200C-200D}
-@font-face{font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-gujarati.woff2);unicode-range:U+A80-AFF,U+964-965,U+200C-200D}
-@font-face{font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-gurmukhi.woff2);unicode-range:U+A00-A7F,U+964-965,U+200C-200D}
-@font-face{font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-kannada-kannada.woff2);unicode-range:U+C80-CFF,U+964-965,U+200C-200D}
-@font-face{font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-malayalam.woff2);unicode-range:U+D00-D7F,U+964-965,U+200C-200D}
-@font-face{font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-oriya.woff2);unicode-range:U+B00-B7F,U+964-965,U+200C-200D}
-@font-face{font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-tamil-tamil.woff2);unicode-range:U+B80-BFF,U+964-965,U+200C-200D}
-@font-face{font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-telugu-telugu.woff2);unicode-range:U+C00-C7F,U+964-965,U+200C-200D}
-@font-face{font-family:Yatra;src:url(fonts/yatra-one-latin-400-normal.woff2);unicode-range:U+0-24F,U+2000-206F}
-@font-face{font-family:Yatra;src:url(fonts/yatra-one-devanagari-400-normal.woff2);unicode-range:U+900-97F,U+200C-200D}
-@font-face{font-family:Laila;font-weight:400;src:url(fonts/laila-latin-400-normal.woff2);unicode-range:U+0-24F,U+2000-206F}
-@font-face{font-family:Laila;font-weight:600;src:url(fonts/laila-latin-600-normal.woff2);unicode-range:U+0-24F,U+2000-206F}
-@font-face{font-family:Laila;font-weight:400;src:url(fonts/laila-devanagari-400-normal.woff2);unicode-range:U+900-97F,U+200C-200D}
-@font-face{font-family:Laila;font-weight:600;src:url(fonts/laila-devanagari-600-normal.woff2);unicode-range:U+900-97F,U+200C-200D}
+@font-face{font-display:swap;font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-bengali.woff2);unicode-range:U+980-9FF,U+964-965,U+200C-200D}
+@font-face{font-display:swap;font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-gujarati.woff2);unicode-range:U+A80-AFF,U+964-965,U+200C-200D}
+@font-face{font-display:swap;font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-gurmukhi.woff2);unicode-range:U+A00-A7F,U+964-965,U+200C-200D}
+@font-face{font-display:swap;font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-kannada-kannada.woff2);unicode-range:U+C80-CFF,U+964-965,U+200C-200D}
+@font-face{font-display:swap;font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-malayalam.woff2);unicode-range:U+D00-D7F,U+964-965,U+200C-200D}
+@font-face{font-display:swap;font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-oriya.woff2);unicode-range:U+B00-B7F,U+964-965,U+200C-200D}
+@font-face{font-display:swap;font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-tamil-tamil.woff2);unicode-range:U+B80-BFF,U+964-965,U+200C-200D}
+@font-face{font-display:swap;font-family:Words;font-weight:400 700;src:url(kuch-nahi/fonts/noto-sans-telugu-telugu.woff2);unicode-range:U+C00-C7F,U+964-965,U+200C-200D}
+@font-face{font-display:swap;font-family:Yatra;src:url(fonts/yatra-one-latin-400-normal.woff2);unicode-range:U+0-24F,U+2000-206F}
+@font-face{font-display:swap;font-family:Yatra;src:url(fonts/yatra-one-devanagari-400-normal.woff2);unicode-range:U+900-97F,U+200C-200D}
+@font-face{font-display:swap;font-family:Laila;font-weight:400;src:url(fonts/laila-latin-400-normal.woff2);unicode-range:U+0-24F,U+2000-206F}
+@font-face{font-display:swap;font-family:Laila;font-weight:600;src:url(fonts/laila-latin-600-normal.woff2);unicode-range:U+0-24F,U+2000-206F}
+@font-face{font-display:swap;font-family:Laila;font-weight:400;src:url(fonts/laila-devanagari-400-normal.woff2);unicode-range:U+900-97F,U+200C-200D}
+@font-face{font-display:swap;font-family:Laila;font-weight:600;src:url(fonts/laila-devanagari-600-normal.woff2);unicode-range:U+900-97F,U+200C-200D}
 :root{color-scheme:light;--ink:#3b1710;--lac:#8c2233;--haldi:#f0b93a;--cloth:#fdf3da;--leaf:#1f5a45;--b:44px;--gap:18px}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
