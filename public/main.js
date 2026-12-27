@@ -177,7 +177,7 @@ function pots(el) {
   el.innerHTML = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i, 12);
     return `<span>${POT(Store.done(d), i === 6)}${i === 6 ? t('Today') : weekday.format(d)}</span>`;
-  }).join('') + `<p>${Words.now !== 'en' ? `${t('Day {n}', { n: Store.dayNumber() })}. ${Store.done() ? '' : t("Break today's pot to keep going.")}` : n ? `${n} ${n === 1 ? 'day' : 'days'} in a row.${Store.done() ? '' : " Break today's pot to keep going."}` : "Break today's pot to start a streak."}</p>`;
+  }).join('') + `<p>${Words.now !== 'en' ? `${t('Day {n}', { n: Store.dayNumber() })}. ${Store.done() ? '' : t("Break today's pot to keep going.")}` : n ? `${n} ${n === 1 ? 'day' : 'days'} in a row.${Store.done() ? '' : " Break today's pot to keep going."}` : "Break today's pot to start a streak."}</p>${el.id === 'pots' && n ? `<button id="keep1" class="plain">${t('Save my streak')}</button>` : ''}`;
 }
 
 /* ---------- voices ---------- */
@@ -458,6 +458,7 @@ async function copyLink() {
   $('copy').textContent = t('Copied!');
 }
 $('keep').onclick = keepPage;
+$('pots').onclick = (e) => { if (e.target.id === 'keep1') keepPage(); };
 $('link').onclick = () => $('link').select();
 $('copy').onclick = copyLink;
 $('send').onclick = () => navigator.share({ url: $('link').value }).catch((e) => { if (e.name !== 'AbortError') copyLink(); });
