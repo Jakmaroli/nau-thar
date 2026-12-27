@@ -21,3 +21,40 @@ export const depth = (t) => {
   return (+DEPTH[a] + (DEPTH[b] - DEPTH[a]) * (i - a)) / 9;
 };
 
+let film = null;
+// Fetched whole, because jumping inside a film needs all of it, and the server sends files in one piece.
+const fetched = () => (film ??= fetch('round.mp4', { signal: AbortSignal.timeout?.(15000) }).then((r) => { if (!r.ok) throw new Error('The film did not load'); return r.blob(); }).then((b) => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))).catch((e) => { film = null; throw e; }));
+export async function openReel(video) {
+  const src = await fetched();
+  if (video.src !== src) video.src = src;
+  const reel = new Reel(video);
+  reel.go(0);
+  await video.play();
+  return reel;
+}
+
+export class Reel {
+  constructor(video) { this.v = video; this.part = 0; this.used = 0; }
+  get depth() { return depth(this.v.currentTime); }
+  go(part) {
+    this.part = part; this.used = 0;
+    this.v.currentTime = PARTS[part].at;
+    this.v.playbackRate = PARTS[part].rate || 1;
+  }
+  exercise(i) { const p = PARTS.findIndex((x) => x.of === i); if (p !== this.part) this.go(p); }
+  next() { if (this.part < PARTS.length - 1) this.go(this.part + 1); }
+  // The moment the next rep counts.
+  cue() {
+    if (this.used >= PARTS[this.part].reps.length) this.next();
+    return PARTS[this.part].reps[this.used++];
+  }
+  // Call this on every frame. It repeats the quiet moments, and starts the film again if the browser stopped it.
+  keep() {
+    const p = PARTS[this.part], t = this.v.currentTime;
+    if (t < p.at - 0.1) this.v.currentTime = this.used ? p.idle : p.at; // some browsers go back to the start after the last picture
+    const [a, b] = !this.used && p.lead ? [p.at, p.lead] : this.used >= p.reps.length ? [p.idle, p.end] : [];
+    if (b && t >= b - 0.08) this.v.currentTime = a;
+    if (this.v.paused) this.v.play().catch(() => {});
+  }
+  close() { this.v.pause(); }
+}
