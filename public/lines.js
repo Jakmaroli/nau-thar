@@ -24,7 +24,8 @@ const HINDI = {
   bend: 'एक हाथ से मटकी नहीं टूटेगी! दोनों हाथ!',
 };
 // an English line needs no meaning under it
-const line = (t, say, en) => ({ say, rom: roman(say, t), en: t === 'en' ? '' : en, lang: TONGUES[t].code });
+// rom is worked out only when a bubble needs it: there are hundreds of lines, and the first page is waiting
+const line = (t, say, en, rom) => ({ say, get rom() { return rom ?? roman(say, t); }, en: t === 'en' ? '' : en, lang: TONGUES[t].code });
 const BHIMA = ["Hurry! My shoulder's gone!", "I'm a man, not a wall!", 'Superb!', 'Bravo! Just like that!'];
 // What the coach says in the language you chose, in the order of CODES. hurry and good hold two for each language. count holds one to twenty for each language in turn:
 // how many are left, called out because you are too far away to read.
