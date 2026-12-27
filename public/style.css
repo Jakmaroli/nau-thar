@@ -270,3 +270,7 @@ html:is([data-words=ta],[data-words=te],[data-words=kn],[data-words=ml]) #judges
 .painted #art::before{opacity:0}
 /* before the script has run: the street and an empty page, not half a form */
 body:not([data-page]) #page{background:var(--haldi)}body:not([data-page]) #page>*{visibility:hidden}
+/* A finger, not a mouse: two quick taps don't zoom, and a swipe down doesn't reload the page in the middle of a round. */
+html,body{overscroll-behavior:none}
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,a,label,select{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
