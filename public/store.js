@@ -13,6 +13,10 @@ export function finishDay(today = dayKey()) {
   data.days = data.days.slice(-400);
   save();
 }
+// For "Save my streak" (streak.js): all the days, and the days from a link next to the ones already here.
+export const days = () => [...data.days];
+export const withDays = (more) => [...new Set([...data.days, ...more])].sort().slice(-400);
+export function addDays(more) { data.days = withDays(more); save(); }
 // Days in a row up to today. Yesterday still counts, so the run is not lost before you play.
 export function streak(days = data.days, now = new Date()) {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
