@@ -9,8 +9,9 @@ export const coach = { on: false, kind: 'lean', move: 'squat', rects: [], at: nu
 export const view = { rect: null };
 
 // How much of the street fits in a box, in metres from bottom to top. full: the whole tower and the pot.
+// A small painting on a phone shows less sky, so the people in it are bigger, until the pot has to be in view.
 export const tall = (r, full) => {
-  const asp = r.width / r.height, H = Math.max((full ? STILL : 6 + s.rows * 1.22) / (1 - s.headroom / r.height), 4.9 / asp);
+  const asp = r.width / r.height, H = Math.max((full ? STILL : (r.height < 270 && s.rows < 5 ? 4.2 : 6) + s.rows * 1.22) / (1 - s.headroom / r.height), 4.9 / asp);
   return s.strip ? Math.min(H, 24 / asp) : H;
 };
 // street.webp is taken at the height most screens use, and stands on the same ground, so it lies exactly under the living one.
