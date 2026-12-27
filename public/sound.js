@@ -78,13 +78,16 @@ export function play(url, failed) {
   const a = (playing = new Audio(url));
   a.play().catch((e) => { if (playing !== a) return; playing = null; if (e.name !== 'NotAllowedError') failed?.(); });
 }
+// Fetch lines that have to come at the right moment, so they are here when they are needed.
+export function ready(who, kinds, n) { if (live && on) for (const kind of kinds) fetch(address(who, kind, n)).catch(() => {}); }
+const address = (who, kind, n) => `api/line/${who}/${kind}/${n}?v=${VERSION}`;
 // A fixed line from the script.
 export function speak(who, kind, n) {
   if (!on || !ac || !CAST[who][kind]?.[n]) return;
   const line = CAST[who][kind][n], local = () => browserVoice(line, line.lang || CAST[who].lang, CAST[who].pitch);
   // if Sarvam doesn't answer, the browser reads the line, so nobody goes silent
   // the version is in the address, so the browser never plays a line it kept from an older copy of the game
-  if (live) play(`api/line/${who}/${kind}/${n}?v=${VERSION}`, local); else local();
+  if (live) play(address(who, kind, n), local); else local();
 }
 // Every way this device could say a line, best first: a voice for the language, then a Hindi one, then an English one reading Latin letters.
 export function ways(voices, { say, rom }, lang) {
