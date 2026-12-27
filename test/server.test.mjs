@@ -105,6 +105,17 @@ test('behind Cloudflare players are told apart by its own header, not by the las
     assert.deepEqual([all[9], all[10], (await from('1.2.3.5')).status], [200, 429, 200]);
   } finally { process.env.TRUST_PROXY = '1'; }
 });
+test('the first page does not wait for the painting', async () => {
+  const seen = new Set(), PUB = new URL('../public/', import.meta.url), look = (f) => {
+    if (seen.has(f)) return;
+    seen.add(f);
+    for (const m of readFileSync(new URL(f, PUB), 'utf8').matchAll(/^import [^\n]*from '\.\/([\w-]+\.js)'/gm)) look(m[1]);
+  };
+  look('main.js');
+  assert.ok(!seen.has('stage.js') && !seen.has('scene.js') && !seen.has('body.js'));
+  const html = readFileSync(new URL('index.html', PUB), 'utf8');
+  for (const f of seen) if (f !== 'main.js') assert.ok(html.includes(`modulepreload" href="${f}"`), f);
+});
 test('large files travel packed and arrive whole', async () => {
   const raw = await (await fetch(base + '/three.min.js', { headers: { 'accept-encoding': 'identity' } })).text(), r = await fetch(base + '/three.min.js');
   assert.equal(r.headers.get('content-encoding'), 'gzip');
