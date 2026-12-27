@@ -92,7 +92,7 @@ function layout() {
   W.view.rect = box($('art'));
   st.headroom = far && mode === 'end' ? 0 : far ? W.view.rect.height < 260 ? 0 : Math.min(110, W.view.rect.height * 0.13) : narrow() && (playing() || mode === 'watch') ? Math.min(76, W.view.rect.height * 0.16) : 0;
   const slot = document.querySelector(`[data-mode=${mode}] .slot`);
-  const guide = !!slot && slot.offsetHeight > 120 && (mode === 'end' || mode === 'pause') || !!slot && mode === 'watch' && !film;
+  const guide = !!slot && slot.offsetHeight > 90 && (mode === 'end' || mode === 'pause') || !!slot && mode === 'watch' && !film;
   const watched = !!slot && mode === 'watch' && film, video = watched || !!slot && !!eye && (mode === 'setup' || mode === 'play' || mode === 'swap') && slot.offsetHeight > 60;
   $('film').hidden = !watched;
   $('you').hidden = !video;
