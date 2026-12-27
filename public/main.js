@@ -462,6 +462,27 @@ $('link').onclick = () => $('link').select();
 $('copy').onclick = copyLink;
 $('send').onclick = () => navigator.share({ url: $('link').value }).catch((e) => { if (e.name !== 'AbortError') copyLink(); });
 $('kept').onclick = () => (keepFrom === 'end' ? toEnd() : home());
+// Someone opened such a link. The address is cleaned at once, so a reload doesn't ask again.
+function fromLink() {
+  const code = location.hash.match(/^#streak=(.*)$/)?.[1];
+  if (code === undefined) return;
+  history.replaceState(null, '', location.pathname);
+  brought = { it: unpack(code, Store.dayKey()) };
+  if (brought.it && !Store.choice().lang) { $('tongue').value = brought.it.lang; $('tongue').onchange({ target: $('tongue') }); }
+  if (mode === 'title') bringPage();
+}
+function bringPage() {
+  const { it } = brought, n = it ? Store.streak(Store.withDays(it.days)) : 0;
+  $('bh').textContent = t(it ? 'Is this your streak?' : 'This link is not complete. Copy it again.');
+  $('bt').textContent = !it ? '' : n ? t('Days in a row: {n}', { n }) : t('This streak has ended. Start a new one today!');
+  $('bring').hidden = !n;
+  $('nobring').textContent = t(n ? 'No thanks' : 'Back');
+  show('bring');
+}
+$('bring').onclick = () => { Store.addDays(brought.it.days); brought = null; S.fx.good(); home(); };
+$('nobring').onclick = () => { brought = null; home(); };
+addEventListener('hashchange', fromLink);
+
 /* ---------- bargaining ---------- */
 // "Only five more!" "Eight! Not one less!" Then you say yes, no or another number, and the camera counts what you agreed.
 const togo = () => Plan.togo(plan, stage, left), least = () => plan.slice(stage).findIndex(([m]) => m !== move());
@@ -983,10 +1004,11 @@ addEventListener('resize', paint);
 new ResizeObserver(paint).observe($('page'));
 addEventListener('pagehide', closeDevices);
 addEventListener('pageshow', (e) => { if (e.persisted) leave(); }); // back to a page the browser had put to sleep
-function home() { pots($('pots')); $('steps').hidden = Store.streak() > 0; st.close = false; W.setRows(5); steady = 1; $('say').hidden = true; sayT = 0; show('title'); }
+function home() { pots($('pots')); $('steps').hidden = Store.streak() > 0; st.close = false; W.setRows(5); steady = 1; $('say').hidden = true; sayT = 0; show('title'); if (brought) bringPage(); }
 
 Talk.check().then((on) => { if (on) note((privacy = ['Your picture stays here. Sarvam speaks, and hears your mic while you play. Stop if anything hurts.', `Version ${VERSION}.`])); });
 home();
+fromLink();
 paint();
 document.fonts.ready.then(paint);
 // Let the page show itself first. Building the painting keeps a slow phone busy for a moment.
