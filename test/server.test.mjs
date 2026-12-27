@@ -14,7 +14,7 @@ before(async () => {
     calls.push({ url: req.url, key: req.headers['api-subscription-key'], body });
     if (broken && req.url.includes(broken)) return res.writeHead(500).end(JSON.stringify({ error: { code: 'internal', message: `could not read ${body.slice(0, 400)} for ${req.headers['api-subscription-key']}` } }));
     const out = {
-      '/speech-to-text': { transcript: said, language_code: 'en-IN' },
+      '/speech-to-text': { transcript: heard(body), language_code: 'en-IN' },
       '/v2/systemone': { answers: { belief: { score: scores.belief }, hurt: { noul: scores.hurt }, excuse: { noul: scores.excuse } } },
       '/v1/chat/completions': { choices: [{ message: { content: JSON.stringify({ say: answers || COW[(body.match(/ONE spoken (\w+)/) || [])[1]] || 'गाय?', roman: 'Gaay?', english: 'A cow?' }) } }] },
       '/translate': { translated_text: req.url === '/translate' && translated(body) },
@@ -36,6 +36,8 @@ const COW = { Kannada: 'ಹಸುನಾ?', Tamil: 'மாடா?', Bengali: 'গ
 const translated = (body) => { const { input } = JSON.parse(Buffer.from(body, 'latin1').toString()); 
   // like the real one, it loses the line breaks
   return input.split('\n').map((l) => { const [, n = '', s] = l.match(/^(\[\d+\] )?(.*)$/); return n + (s === 'Go lower' ? 'Go lower' : 'ಪದ ' + s.length); }).join(' '); };
+let urdu = '';
+const heard = (body) => (urdu && /unknown/.test(body) ? urdu : said);
 let person = 0; // each test talks as a different player
 const post = (body, headers = {}) => fetch(base + '/api/talk', { method: 'POST', body, headers: { 'x-forwarded-for': `10.0.0.${++person}`, ...headers } });
 const talk = async (body) => { calls = []; return (await (await post(JSON.stringify(body))).text()).trim().split('\n').map((l) => JSON.parse(l)); };
@@ -226,6 +228,20 @@ test('the longer words are translated once, and an unusable one stays in English
   assert.equal((await get('xx')).status, 404);
   // Kannada sent back for Tamil is not shown
   assert.deepEqual(await (await get('ta')).json(), {});
+});
+test('Hindi that comes back in Urdu letters is asked for again in the language picked', async () => {
+  const before = said;
+  urdu = 'نہیں نہیں۔'; said = 'नहीं, नहीं!';
+  const r = await talk({ wav, lang: 'hi', how: { haggling: true } });
+  assert.equal(r[0].text, said);
+  assert.deepEqual(r.map((x) => x.step), ['heard', 'end']);
+  assert.match(calls[1].body, /hi-IN/);
+  urdu = 'سر میں درد'; said = 'सर में दर्द';
+  assert.equal((await talk({ wav, lang: 'en' }))[1].verdict, 'pain');
+  urdu = ''; said = 'phone number দাও';
+  await talk({ wav, lang: 'bn' });
+  assert.equal(calls.filter((c) => c.url === '/speech-to-text').length, 1);
+  said = before;
 });
 test('an answer in English has no second caption', async () => {
   answers = 'A cow? In your room?';
