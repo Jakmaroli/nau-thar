@@ -280,4 +280,14 @@ button,a,label,select{touch-action:manipulation;-webkit-user-select:none;user-se
 .far .top #hold,.far #talk,.far #page [data-mode=end] button{min-height:44px}
 .first #page .small{font-size:13px}}
 @media(max-width:600px) and (max-height:740px) and (max-aspect-ratio:1/1){#steps[hidden]~#argue,#argue{display:none}}
+/* phones on their side: everything on the page at once */
+@media(max-height:480px) and (min-aspect-ratio:6/5){
+:root,.far{--b:14px;--gap:8px}
+[data-page=help] main{grid-template-columns:minmax(0,.3fr) minmax(0,1fr)}
+[data-page=help] #page{padding:8px 14px}
+[data-mode=help] .steps{display:grid;grid-template-columns:1fr 1.25fr;gap:4px 14px}[data-mode=help] #got{min-height:42px}
+[data-page=excuse] main{grid-template-columns:minmax(0,.42fr) minmax(0,1fr)}
+[data-mode=excuse] #picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-mode=excuse] form label{display:none}
+.far #page [data-mode=end] button:not(.plain),.far .top #hold{min-height:42px}}
 @media(max-width:600px) and (max-aspect-ratio:1/1){.far #say strong{font-size:24px}.far #say span{font-size:19px}}
