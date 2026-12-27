@@ -1,7 +1,9 @@
 // The moves. The coach acts out the player's mistake beside the right form.
-import { V, UP } from './body.js';
+// The words are needed at once, but the poses need Three.js, which comes later with the painting.
+const V = (x = 0, y = 0, z = 0) => new globalThis.THREE.Vector3(x, y, z);
+let F, UP;
+export function points() { F = V(0, 0, 1); UP = V(0, 1, 0); }
 
-const F = V(0, 0, 1);
 const feet = (w = 0.15) => [V(w, 0, 0.03), V(-w, 0, 0.03)];
 const rise = (u, o, h) => (s, e) =>
   s

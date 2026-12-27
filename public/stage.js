@@ -1,10 +1,11 @@
 // Moves the painting: people climb, dip, shake, fall and break the pot. Also draws the coach window.
 // One canvas covers the page. The painting and the coach are each drawn into the box their HTML element occupies.
-import { MOVES, SIT } from './moves.js';
+import { MOVES, SIT, points } from './moves.js';
 import { V, body, repose, hue, RING, DIP } from './body.js';
 import { painting, potGeo } from './scene.js';
 
 const T = window.THREE, PI = Math.PI;
+points();
 const cv = document.getElementById('c');
 export const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const gl = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
