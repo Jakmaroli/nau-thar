@@ -22,3 +22,19 @@ export const FORM = Object.fromEntries(KINDS.map((kind, k) => [kind, CODES.map((
   return { say, get rom() { return t === 'en' ? say : roman(say, t); }, en: t === 'en' ? '' : EN[k], lang: TONGUES[t].code };
 })]));
 
+// When to call. depth comes from the judge: 0 is standing, 1 is deep enough to count.
+// He says "a bit more" only if you stop on the way down, and "yes" only if you then get there. Once each per squat.
+const STAND = 0.25, HALF = 0.45, NEARLY = 0.94, DEEP = 1.02, STILL = 0.35;
+export class Calls {
+  constructor() { this.clear(); }
+  clear() { this.said = null; this.low = this.at = this.since = 0; }
+  push(depth, t) {
+    if (depth < STAND) { this.clear(); return null; }
+    this.low = Math.max(this.low, depth);
+    if (this.said === 'more' && depth >= DEEP) return (this.said = 'yes');
+    // the tracker shakes a little, so "stopped" means staying within a small band
+    if (Math.abs(depth - this.at) > 0.08) { this.at = depth; this.since = t; }
+    if (this.said || depth < HALF || this.low > NEARLY || t - this.since < STILL) return null;
+    return (this.said = 'more');
+  }
+}
