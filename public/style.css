@@ -299,3 +299,6 @@ button,a,label,select{touch-action:manipulation;-webkit-user-select:none;user-se
 html:is([data-words=ta],[data-words=te],[data-words=kn],[data-words=ml]) [data-mode=help] .steps li{font-size:12.5px;line-height:1.2}
 html:not([data-words=en]) [data-mode=excuse] #picks button{font-size:13px;line-height:1.1;min-height:40px}
 html:not([data-words=en]) [data-mode=excuse] h2{font-size:20px}}
+/* save my streak: the link to keep, and the page that opens from it */
+.links{align-items:center}.links .plain{min-height:44px}[data-mode=keep] p,[data-mode=bring] p{font-size:18px;line-height:1.35}[data-mode=keep] .small{margin:0;font-size:15px}
+#link{width:100%;text-overflow:ellipsis;-webkit-user-select:text;user-select:text}
