@@ -118,7 +118,11 @@ function layout() {
     }
   }
 }
-function paint() { layout(); windows(); drawBorder($('border'), W.view.rect, $('page').getBoundingClientRect()); }
+function paint() {
+  layout(); windows();
+  if (W.view.rect.height) $('art').style.setProperty('--still', `${(W.STILL / W.tall(W.view.rect, true)) * 100}%`); // the still lies exactly under the living painting
+  drawBorder($('border'), W.view.rect, $('page').getBoundingClientRect());
+}
 const petals = (r, n, c, w) => Array.from({ length: n }, (_, i) => `<ellipse cy="${-r}" rx="${w}" ry="${w * 1.25}" transform="rotate(${(i * 360) / n + (i % 3) * 5})" fill="${c}"/>`).join('');
 const MARIGOLD = petals(8.6, 12, '#c9441a', 3.1) + petals(6.2, 10, '#e8762a', 2.9) + petals(3.4, 7, '#f3a63a', 2.4) + '<circle r="2.6" fill="#f8d06a"/>';
 const BUD = '<path d="M0-7C5-3 5 4 0 7-5 4-5-3 0-7Z" fill="#4e8a63" stroke="#1f5a45" stroke-width="1.2"/><path d="M0-7C2-4 2-1 0 1-2-1-2-4 0-7Z" fill="#e8762a"/>';
