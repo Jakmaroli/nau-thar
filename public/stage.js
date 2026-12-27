@@ -15,7 +15,7 @@ gl.autoClear = false;
 const ease = (a, b, k, d) => a + (b - a) * (1 - Math.exp(-k * d));
 
 const A = painting();
-let t = 0, fell = 0, broke = -1, px = 0, qx = 0, camH = 11.6;
+let t = 0, alive = 0, fell = 0, broke = -1, px = 0, qx = 0, camH = 11.6;
 const cam = new T.PerspectiveCamera(13, 1, 0.5, 200);
 addEventListener('pointermove', (e) => e.pointerType === 'mouse' && (px = e.clientX / innerWidth - 0.5));
 
@@ -120,7 +120,7 @@ function movePerson(p, d, drop, amp, f) {
     const u = Math.min(1, p.lt / 0.55), e = u * u * (3 - 2 * u), g = p.to, mixed = (a, b) => a + (b - a) * e;
     q.set(mixed(p.at[0], g.x), mixed(p.at[1], g.y) + Math.sin(u * PI) * 0.35, mixed(p.at[2], g.z));
     m.rotation.set(mixed(p.at[3], 0), mixed(0, g.ry), mixed(p.at[4], g.rz));
-    const wave = still ? 0 : Math.sin(t * 2.4 + p.i * 1.9 + p.k) * 0.5 + 0.5;
+    const wave = still ? 0 : Math.sin(alive * 2.4 + p.i * 1.9 + p.k) * 0.5 + 0.5;
     I[2] = g.sit ? p.fl * (1 - e) : Math.max(p.fl, e) * (0.86 + 0.14 * wave);
     I[3] = g.sit ? e * (0.93 + 0.07 * wave) : 0;
     return I;
@@ -129,7 +129,7 @@ function movePerson(p, d, drop, amp, f) {
   p.t += d;
   m.rotation.set(0, 0, 0);
   const k = Math.min(1, Math.max(0, p.t / (0.9 + p.k * 0.22)));
-  const sx = Math.sin(t * f - p.k * 0.5) * amp * p.k * p.k, sz = Math.cos(t * f * 0.8 - p.k * 0.4) * amp * p.k * p.k * 0.5;
+  const sx = Math.sin(alive * f - p.k * 0.5) * amp * p.k * p.k, sz = Math.cos(alive * f * 0.8 - p.k * 0.4) * amp * p.k * p.k * 0.5;
   q.copy(p.home);
   q.x += sx; q.z += sz;
   q.y -= p.k ? drop : 0;
@@ -146,7 +146,7 @@ function movePerson(p, d, drop, amp, f) {
     return I;
   }
   // the first two shapes are half bent and fully bent
-  const b = p.k ? Math.min(1, s.bend * 0.7 + (s.wob * 0.4 * (1 + Math.sin(t * 9 + p.i * 2))) / 2) : s.bend;
+  const b = p.k ? Math.min(1, s.bend * 0.7 + (s.wob * 0.4 * (1 + Math.sin(alive * 9 + p.i * 2))) / 2) : s.bend;
   if (b <= 0.5) I[0] = b * 2;
   else { I[0] = 2 - b * 2; I[1] = b * 2 - 1; }
   return I;
@@ -155,6 +155,7 @@ function movePerson(p, d, drop, amp, f) {
 let lw = 0, lh = 0;
 export function tick(d) {
   t += d;
+  if (!s.hold) alive += d;
   s.joy = Math.max(0, s.joy - d);
   const w = innerWidth, h = innerHeight;
   if (w !== lw || h !== lh) {
@@ -175,13 +176,13 @@ export function tick(d) {
   }
   const joy = s.joy > 0 || broke >= 0;
   A.crowd.forEach((c) => {
-    const v = Math.max(s.lift, still || fell ? 0 : (1 + Math.sin(t * (joy ? 8 : 2.6) + c.p)) / 2);
+    const v = Math.max(s.lift, still || fell ? 0 : (1 + Math.sin(alive * (joy ? 8 : 2.6) + c.p)) / 2);
     c.m.forEach((m) => {
       m.morphTargetInfluences[0] = v;
-      m.position.y = joy && !still ? Math.max(0, Math.sin(t * 8 + c.p)) * 0.09 : 0;
+      m.position.y = joy && !still ? Math.max(0, Math.sin(alive * 8 + c.p)) * 0.09 : 0;
     });
   });
-  A.pot.rotation.z = still ? 0 : Math.sin(t * 1.3) * 0.05;
+  A.pot.rotation.z = still ? 0 : Math.sin(alive * 1.3) * 0.05;
   if (broke >= 0) {
     broke += d;
     const drop = (o, i, g, spin) => { const v = o.userData.v; v.y -= g * d; o.position.addScaledVector(v, d); if (o.position.y < 0.06) { o.position.y = 0.06; v.set(0, 0, 0); } else { o.rotation.x += spin * d; o.rotation.z += spin * 0.6 * d; } };
