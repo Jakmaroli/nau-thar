@@ -193,7 +193,7 @@ async function talk(req, res) {
   const t0 = Date.now(), send = (o) => res.write(JSON.stringify({ ...o, ms: Date.now() - t0 }) + '\n');
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' });
   try {
-    const text = typed || (await hear(wav)).text;
+    const text = typed || await hear(wav, lang);
     send({ step: 'heard', text });
     if (!text) return;
     const local = judgeExcuse(text, new Set(list(body.cats)), null, undefined, lang);

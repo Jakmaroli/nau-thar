@@ -22,14 +22,22 @@ async function call(path, body, ms) {
 }
 
 // Saaras: speech to text. "codemix" keeps English words in English inside a Hindi sentence.
-export async function hear(wav) {
+// The language is left open, because people mix them. Short Hindi can then come back in Urdu letters, which the game can't
+// read, not even the words for pain. So it asks once more, naming the player's own language.
+export async function hear(wav, lang = 'hi') {
+  const first = await listen(wav, 'unknown', 8000);
+  if (!strange(first)) return first;
+  return listen(wav, TONGUES[lang === 'en' ? 'hi' : lang].code, 5000).catch(() => first);
+}
+const strange = (text) => /\p{L}/u.test(text.replace(/[\p{Script=Latin}\u0900-\u0D7F]/gu, ''));
+async function listen(wav, code, ms) {
   const form = new FormData();
   form.set('file', new Blob([wav], { type: 'audio/wav' }), 'excuse.wav');
   form.set('model', 'saaras:v4');
   form.set('mode', 'codemix');
-  form.set('language_code', 'unknown');
-  const r = await call('/speech-to-text', form, 8000);
-  return { text: String(r.transcript || '').trim().slice(0, 300), lang: r.language_code };
+  form.set('language_code', code);
+  const r = await call('/speech-to-text', form, ms);
+  return String(r.transcript || '').trim().slice(0, 300);
 }
 
 // Prism: is it believable, is the player hurt, was it even an excuse?
