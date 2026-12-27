@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -245,6 +245,14 @@ function pack(file, tag) {
 
 // The big files that never change between versions stay in the browser for a week, so a second visit asks for much less.
 const KEEP = /\.(woff2|png|webp|mp4|wasm|data|tflite|binarypb)$|three\.min\.js$/;
+// Pack the first page before anyone asks for it, because a small server is slow at it.
+export async function warm() {
+  for (const name of await readdir(PUBLIC)) {
+    const file = join(PUBLIC, name), s = await stat(file);
+    if (s.isFile() && s.size > 1000 && PACK.has(extname(name))) await pack(file, tagOf(s)).catch(note);
+  }
+}
+
 // Only what is inside public/ is ever served, and never a hidden file.
 async function page(req, res, path) {
   let file;
@@ -295,5 +303,5 @@ server.maxConnections = 2000;
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Only this computer can reach it, unless HOST=0.0.0.0 opens it to the network
   const port = Number(process.env.PORT || 5173), host = process.env.HOST || '127.0.0.1';
-  server.listen(port, host, () => console.log(`Nau Thar, version ${VERSION}, is at http://localhost:${port}  (${hasKey() ? 'Sarvam key found' : 'no Sarvam key: replies are scripted'})`));
+  server.listen(port, host, () => { warm().catch(note); console.log(`Nau Thar, version ${VERSION}, is at http://localhost:${port}  (${hasKey() ? 'Sarvam key found' : 'no Sarvam key: replies are scripted'})`); });
 }
