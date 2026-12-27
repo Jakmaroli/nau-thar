@@ -688,8 +688,10 @@ function chosen() {
 // Draws each window to fit the space it has.
 function windows() {
   if (mode !== 'title' || typing) return;
-  for (const b of $('tiles').children) {
-    const box = b.firstElementChild, w = Math.round(box.clientWidth), h = Math.round(box.clientHeight), on = b.getAttribute('aria-pressed') === 'true', key = [w, h, on].join();
+  // all the sizes first, because drawing one makes the browser measure the next one again
+  const sizes = [...$('tiles').children].map((b) => [b, Math.round(b.firstElementChild.clientWidth), Math.round(b.firstElementChild.clientHeight)]);
+  for (const [b, w, h] of sizes) {
+    const box = b.firstElementChild, on = b.getAttribute('aria-pressed') === 'true', key = [w, h, on].join();
     if (w < 20 || h < 20 || b.drawn === key) continue;
     b.drawn = key;
     const svg = box.firstElementChild;
