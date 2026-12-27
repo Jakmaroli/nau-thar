@@ -23,6 +23,7 @@
 <link rel="modulepreload" href="sound.js">
 <link rel="modulepreload" href="talk.js">
 <link rel="modulepreload" href="store.js">
+<link rel="modulepreload" href="streak.js">
 <link rel="modulepreload" href="mic.js">
 <link rel="modulepreload" href="eye.js">
 <link rel="modulepreload" href="border.js">
@@ -147,7 +148,7 @@
 <div class="slot"></div>
 <div class="row"><button id="again" class="go">Play again</button><button id="picture">Your picture</button></div>
 <div class="row"><button id="rest">Play Kuch Nahi</button><button id="other">First page</button></div>
-<button id="promise" class="plain">I promise to come tomorrow</button>
+<div class="row links"><button id="promise" class="plain">I promise to come tomorrow</button><button id="keep" class="plain">Save my streak</button></div>
 </section>
 
 <section data-mode="card" hidden>
@@ -157,6 +158,15 @@
 <div class="row"><button id="share" class="go">Share</button><button id="save">Save</button></div>
 <p class="small" id="press">Or hold the picture to save it.</p>
 <button id="done" class="plain">Back</button>
+</section>
+
+<section data-mode="keep" hidden>
+<h2>Save my streak</h2>
+<p>Send yourself this link, on WhatsApp for example. Open it on any phone, and your streak is back.</p>
+<input id="link" readonly aria-label="Save my streak">
+<p class="small">It holds only your days and language, never your name. After you play again, save a new one.</p>
+<div class="row"><button id="send" class="go">Share</button><button id="copy">Copy</button></div>
+<button id="kept" class="plain">Back</button>
 </section>
 
 </div>

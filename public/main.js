@@ -22,6 +22,7 @@ import { openReel } from './reel.js';
 import { ROUND, sample } from './watch.js';
 import { greeting } from './remember.js';
 import { callsFriend } from './friend.js';
+import { pack, unpack } from './streak.js';
 import { ART, toFile, victoryPicture } from './picture.js';
 
 const $ = (id) => document.getElementById(id);
@@ -69,7 +70,7 @@ function show(m) {
   document.body.dataset.page = m;
   // On camera you stand two or three metres away, so everything you need is drawn to be read from there.
   const was = far;
-  far = !!eye && !opening() && m !== 'excuse' && m !== 'card';
+  far = !!eye && !opening() && m !== 'excuse' && m !== 'card' && m !== 'keep' && m !== 'bring';
   document.body.classList.toggle('far', far);
   $('page').scrollTop = 0;
   S.beat.play = m === 'play' || m === 'coach' || m === 'excuse' || m === 'watch';
@@ -348,6 +349,7 @@ function end(result) {
   vow();
   shot = file = null; cooled = false;
   $('picture').hidden = $('rest').hidden = !won;
+  $('keep').hidden = !Store.streak();
   $('again').textContent = !won ? t('Build it again') : after === plan ? t('Play again') : english ? `Next: ${names}` : `${t('Start')}: ${names}`;
   pots($('pots2'));
   show('end');
@@ -434,9 +436,32 @@ $('picture').onclick = () => showPicture().catch((e) => console.warn(e));
 // The browser's own share list opens, and the player picks who gets it.
 $('share').onclick = () => navigator.share({ files: [file] }).catch((e) => { if (e.name !== 'AbortError') savePicture(); });
 $('save').onclick = savePicture;
-$('done').onclick = () => { ended = performance.now() / 1000 - 10; up = 0; show('end'); };
+const toEnd = () => { ended = performance.now() / 1000 - 10; up = 0; show('end'); };
+$('done').onclick = toEnd;
 $('rest').onclick = () => { leave(); openKuch(); };
 
+/* ---------- save my streak ---------- */
+// The link holds the days themselves (streak.js). Nothing goes to the server, and nothing is added from a link until the player says so.
+let keepFrom = 'title', brought = null;
+function keepPage() {
+  keepFrom = mode;
+  if (mode === 'end') { cooled = true; S.hush(); sayT = 0; $('say').hidden = true; }
+  $('link').value = `${location.origin}${location.pathname}#streak=${pack(Store.days(), lang)}`;
+  $('send').hidden = !navigator.share;
+  $('copy').classList.toggle('go', !navigator.share);
+  $('copy').textContent = t('Copy');
+  show('keep');
+}
+async function copyLink() {
+  $('link').select();
+  try { await navigator.clipboard.writeText($('link').value); } catch { if (!document.execCommand('copy')) return; }
+  $('copy').textContent = t('Copied!');
+}
+$('keep').onclick = keepPage;
+$('link').onclick = () => $('link').select();
+$('copy').onclick = copyLink;
+$('send').onclick = () => navigator.share({ url: $('link').value }).catch((e) => { if (e.name !== 'AbortError') copyLink(); });
+$('kept').onclick = () => (keepFrom === 'end' ? toEnd() : home());
 /* ---------- bargaining ---------- */
 // "Only five more!" "Eight! Not one less!" Then you say yes, no or another number, and the camera counts what you agreed.
 const togo = () => Plan.togo(plan, stage, left), least = () => plan.slice(stage).findIndex(([m]) => m !== move());
