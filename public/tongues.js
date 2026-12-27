@@ -117,8 +117,9 @@ const SCRIPT = {
 };
 const MOVED = {
   gu: (s) => s.replace(/\u0902(?![\u0900-\u097F])/g, ''),
-  ta: (s) => s.replace(/(?<![\u0900-\u097F])ञ/g, 'न\u094Dय'),
-  ml: (s) => s.replace(/ङ\u094Dङ/g, 'ङ\u094Dग').replace(/ञ\u094Dञ|(?<![\u0900-\u097F])ञ/g, 'न\u094Dज').replace(/न\u094Dर/g, 'न\u094D\u0978'),
+  // people type th for the soft t, and dh for it between vowels and after n: thol, pathu, idhu, vandhutten
+  ta: (s) => s.replace(/(?<![\u0900-\u097F])ञ/g, 'न\u094Dय').replace(/त\u094Dत/g, 'थ').replace(/((?<![\u0900-\u097F])|[^न]\u094D)त/g, '$1थ').replace(/त/g, 'ध'),
+  ml: (s) => s.replace(/ङ\u094Dङ/g, 'ङ\u094Dग').replace(/ञ\u094Dञ|(?<![\u0900-\u097F])ञ/g, 'न\u094Dज').replace(/न\u094Dर/g, 'न\u094D\u0978').replace(/त\u094Dत|त/g, 'थ'),
 };
 // Words that everybody spells their own way.
 const USUAL = { naheen: 'nahi', yaheen: 'yahin', aseen: 'asin', vichch: 'vich', dosat: 'dost', lavakar: 'lavkar', jabaradast: 'jabardast', jabaradasta: 'jabardast', zabaradasat: 'zabardast', supar: 'super', supara: 'super', supaar: 'super', soopar: 'super', sooppar: 'super', chooppar: 'suPer', mun: 'mu', taraph: 'taraf', phon: 'phone', egjaam: 'exam', tee: 'tea' };
@@ -163,9 +164,9 @@ export function roman(text, code) {
     return code === 'bn' ? join().replace(/aa/g, 'a').replace(/oo$/, 'o') : join();
   });
   // Tamil and Malayalam write k, ch, t and p, and say g, j, d and b after n and m
-  let soft = ['ta', 'ml'].includes(code) ? out.replace(/nk/g, 'ng').replace(/nch/g, 'nj').replace(/nt/g, 'nd').replace(/mp/g, 'mb').replace(/([aeiou])t(?=[aeiou])/g, '$1d') : out.replace(/ee(?=[ea])/g, 'iy');
+  let soft = ['ta', 'ml'].includes(code) ? out.replace(/nk/g, 'ng').replace(/nch/g, 'nj').replace(/nt(?!h)/g, 'nd').replace(/mp/g, 'mb').replace(/([aeiou])t(?=[aeiou])/g, '$1d') : out.replace(/ee(?=[ea])/g, 'iy');
   // Tamil also says s for a lone ch, and g and b between vowels: sari, mirugam, sabaash. Nanba keeps its n.
-  if (code === 'ta') soft = soft.replace(/(?<!ch|t|n)ch(?!ch|\b)/g, 's').replace(/([aeiou])k(?=[aeiou])/g, '$1g').replace(/([aeiou])p(?=[aeiou])/g, '$1b').replace(/np/g, 'nb');
+  if (code === 'ta') soft = soft.replace(/(?<!ch|t|n|r)ch(?!ch|\b)/g, 's').replace(/([aeiou])k(?=[aeiou])/g, '$1g').replace(/([aeiou])p(?=[aeiou])/g, '$1b').replace(/np/g, 'nb');
   return soft.replace(code === 'ta' ? /n(?=m)/g : /n(?=[pbm])/g, 'm').replace(/[TP]/g, (c) => c.toLowerCase()).replace(/chchh?/g, 'cch').replace(/aaa+/g, 'aa')
     .replace(/“[^”]*”/g, '“Kuch Nahi”') // the only name in these quotes
     .replace(/\bmumba(ee|ai|i)/gi, 'Mumbai').replace(/(^|[.!?] +)([a-z])/g, (_, a, b) => a + b.toUpperCase());
