@@ -237,11 +237,14 @@ async function talk(req, res) {
 
 // Packed copies of the larger files, so a phone has less to download. Each is packed once and kept in memory.
 const PACK = new Set(['.html', '.js', '.css', '.wasm', '.data']), packed = new Map(), zip = promisify(gzip);
+const tagOf = (s) => `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`;
 function pack(file, tag) {
   if (packed.get(file)?.tag !== tag) packed.set(file, { tag, body: readFile(file).then((b) => zip(b)).catch((e) => { packed.delete(file); throw e; }) });
   return packed.get(file).body;
 }
 
+// The big files that never change between versions stay in the browser for a week, so a second visit asks for much less.
+const KEEP = /\.(woff2|png|webp|mp4|wasm|data|tflite|binarypb)$|three\.min\.js$/;
 // Only what is inside public/ is ever served, and never a hidden file.
 async function page(req, res, path) {
   let file;
@@ -249,7 +252,7 @@ async function page(req, res, path) {
   const inside = file.startsWith(PUBLIC + sep) && !file.includes('\0') && !file.slice(PUBLIC.length).includes(sep + '.');
   const s = inside && (await stat(file).catch(() => null));
   if (!s || !s.isFile()) return json(res, 404, { error: 'Not found' });
-  const tag = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`, squeeze = PACK.has(extname(file)) && s.size > 1000, head = { 'Cache-Control': 'no-cache', ETag: tag, ...(squeeze && { Vary: 'Accept-Encoding' }) };
+  const tag = tagOf(s), squeeze = PACK.has(extname(file)) && s.size > 1000, head = { 'Cache-Control': KEEP.test(file) ? 'max-age=604800' : 'no-cache', ETag: tag, ...(squeeze && { Vary: 'Accept-Encoding' }) };
   // a proxy that packs a file itself marks the tag with W/
   if (req.headers['if-none-match']?.replace(/^W\//, '') === tag) return res.writeHead(304, head).end();
   head['Content-Type'] = TYPES[extname(file)] || 'application/octet-stream';
