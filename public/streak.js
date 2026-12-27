@@ -17,3 +17,15 @@ export function pack(days, lang) {
   });
   return [lang, ...[last, kept.length, ...runs].map((n) => n.toString(36))].join('-');
 }
+// Gives { lang, days }, or null if the link was cut off or changed by hand into something that can't be right.
+export function unpack(code, today) {
+  const [lang, ...rest] = String(code).slice(0, 2000).split('-');
+  if (!CODES.includes(lang) || rest.length < 3 || !rest.every((x) => /^[0-9a-z]{1,4}$/.test(x))) return null;
+  const [last, count, ...runs] = rest.map((x) => parseInt(x, 36)), days = [];
+  if (count > MOST || runs.reduce((a, b) => a + b, 0) > MOST) return null;
+  let at = last;
+  runs.forEach((n, i) => { for (let k = 0; k < n; k++, at--) if (i % 2 === 0) days.push(name(at)); });
+  if (days.length !== count) return null;
+  const past = days.filter((d) => d <= today).reverse();
+  return past.length ? { lang, days: past } : null;
+}
