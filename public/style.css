@@ -274,3 +274,10 @@ body:not([data-page]) #page{background:var(--haldi)}body:not([data-page]) #page>
 html,body{overscroll-behavior:none}
 body{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 button,a,label,select{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* phones held upright: a slimmer border, so the painting and the page both grow */
+@media(max-width:600px) and (max-aspect-ratio:1/1){
+:root,.far{--b:16px;--gap:9px}
+.far .top #hold,.far #talk,.far #page [data-mode=end] button{min-height:44px}
+.first #page .small{font-size:13px}}
+@media(max-width:600px) and (max-height:740px) and (max-aspect-ratio:1/1){#steps[hidden]~#argue,#argue{display:none}}
+@media(max-width:600px) and (max-aspect-ratio:1/1){.far #say strong{font-size:24px}.far #say span{font-size:19px}}
