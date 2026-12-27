@@ -83,7 +83,7 @@ function fit(e) {
 }
 const narrow = () => innerWidth <= innerHeight * (innerWidth <= 860 ? 1.2 : 1);
 function layout() {
-  if (Words.now !== 'en') document.querySelectorAll(`[data-mode=${mode}] :is(h2,#talk,.top button)`).forEach(fit);
+  if (Words.now !== 'en') document.querySelectorAll(`[data-mode=${mode}] :is(h2,#talk,.two span,.top button)`).forEach(fit);
   const box = (e) => e.getBoundingClientRect();
   W.view.rect = box($('art'));
   st.headroom = far && mode === 'end' ? 0 : far ? W.view.rect.height < 260 ? 0 : Math.min(110, W.view.rect.height * 0.13) : narrow() && (playing() || mode === 'watch') ? Math.min(76, W.view.rect.height * 0.16) : 0;
