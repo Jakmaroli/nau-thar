@@ -60,3 +60,20 @@ The game shows these steps before your first round. To read them again, tap "How
 
 The game shows the steps before your first game, and "How to play" on its first screen opens them again.
 
+## Run it
+
+You need Node 20 or newer. There is nothing to install.
+
+```
+cp .env.example .env
+npm start
+```
+
+Open http://localhost:5173 in Chrome. Your shoulders and arms are enough to start. If your legs are in the picture too, the coach can also check your form.
+
+Put your Sarvam key after `SARVAM_API_KEY=` in `.env`, then restart. Never commit that file. Without a key the game still works, but excuses are picked or typed, the replies are written ones, and your browser's own voices read them. If it has no voice for a language, a Hindi one reads those lines.
+
+Browsers only allow the camera and microphone on `localhost` or an `https` address, so opening it on a phone needs an `https` link.
+
+If a voice from Sarvam fails, the terminal says which one and why, such as `Voice failed: Manju, kn-IN, speaker gokul. Sarvam /text-to-speech answered 429`, and your browser reads the line instead. The message never holds your key or what a player said.
+
