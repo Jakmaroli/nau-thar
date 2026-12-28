@@ -124,8 +124,14 @@ function layout() {
     }
   }
 }
+// If the first page doesn't fit a short screen, it gives up its least important space, one step at a time, so Start and the safety line stay in view.
+function squeeze() {
+  const p = $('page');
+  p.classList.remove('tight', 'tighter', 'tightest');
+  if (mode === 'title') for (const step of ['tight', 'tighter', 'tightest']) { if (p.scrollHeight <= p.clientHeight + 1) break; p.classList.add(step); }
+}
 function paint() {
-  layout(); windows();
+  squeeze(); layout(); windows();
   if (W.view.rect.height) $('art').style.setProperty('--still', `${(W.STILL / W.tall(W.view.rect, true)) * 100}%`); // the still lies exactly under the living painting
   drawBorder($('border'), W.view.rect, $('page').getBoundingClientRect());
 }
