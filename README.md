@@ -107,3 +107,32 @@ Each game stops in five of ten cities, and each city speaks its own language: Hi
 
 Bulbul has no setting for a mood. The game asks for a different speed, expressiveness and punctuation for each one, adds "ha ha ha" for laughing, and changes the pitch and tremble in the browser. "Bulbul report" in the game shows which moods players really hear in each language. Without a key, or if Sarvam doesn't answer at a stop, made-up sounds take over.
 
+## Why there is no login
+
+You open the link and play. There is no sign-up, no password and no email to give, because the game doesn't need to know who you are. It also means there is no list of players on a server that could leak.
+
+What the game remembers is kept by the browser you play in, in its local storage:
+
+- your name, language, exercises and level
+- the days you played and your streak, and how many of each exercise you did in the last 60 days
+- your last 30 excuses, how your last deal ended, whether something hurt, and your promise for tomorrow
+- your best score in Kuch Nahi
+
+This stays in that one browser on that one device. Another phone, another browser or a private window starts fresh, unless you bring your streak along with "Save my streak" (below).
+
+**If you delete your browsing data, it is gone.** In most browsers, clearing only the history (the list of pages you visited) keeps it, and clearing cookies and site data deletes it. In Safari, clearing the history normally clears the site data too. The streak then starts again from day 1. We can't bring it back, because we have no copy. Only you can, with a link you saved. Safari also deletes this by itself [after seven days in which you don't use the site](https://webkit.org/tracking-prevention/). The game still works as before: you type your name and start again.
+
+### Save my streak
+
+"Save my streak", on the first page and after each round, gives you a link to keep, for example in a WhatsApp chat with yourself. Open it on a new phone, in another browser or after deleting your browsing data. The game shows how many days in a row it found and adds them only when you tap "Bring it back".
+
+- The link itself holds the days you played and your language. It has no name, no excuses and no exercise counts.
+- The days come after the `#` of the link. Browsers never send that part to a server, so ours doesn't see them.
+- It holds the days up to the moment you saved it. After you play again, save a new one.
+- Anyone who has the link can see those days and add them to their own game. There are no prizes for a streak, so we chose a simple link over an account.
+- A link that was cut off on the way is refused, so you never get a wrong streak back.
+
+That is the price of not collecting anything, and for a game like this we think it is the right one. To remember a day, save your victory picture. It shows your name, what you did and your days in a row.
+
+If you share a device, the next player sees your name and streak. Clear this site's data in the browser to remove them.
+
