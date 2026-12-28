@@ -39,3 +39,15 @@ In the demo video, the people exercising are in free stock clips from Pexels ([s
 | Translate | Text translation, `mayura:v1` | Puts the game's longer tips and messages in your language, in everyday speech |
 | Speak | Text to speech, `bulbul:v3` | Says it in that character's voice, and speaks all the moods in Kuch Nahi |
 
+## How to play Nau Thar
+
+1. Pick your language, up to four exercises, and Easy, Medium or Hard. Press Start and allow the camera.
+2. Stand back until your head, shoulders and arms are in the picture.
+3. Watch the move once, then do it. Every rep the camera counts helps someone climb.
+4. Tired? Say your excuse out loud, or press "Give an excuse". A good one buys ten seconds of rest. Or say "only 5 more!" and bargain, or "Friend, save me!" and swap places.
+5. When everyone is up, lift both hands to break the pot.
+
+When the pot breaks, "Your picture" makes a painted picture with your name, what you did today and your days in a row. It is made on your device, and it goes nowhere until you share or save it. Then Bhima suggests a cool-down: sit down and play Kuch Nahi.
+
+The game shows these steps before your first round. To read them again, tap "How to play" on the first page.
+
