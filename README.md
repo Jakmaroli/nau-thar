@@ -155,3 +155,15 @@ If you share a device, the next player sees your name and streak. Clear this sit
 
 Without a Sarvam key nothing is sent at all. This server doesn't save or log what players say. Clearing the site's data in the browser erases everything the game remembers.
 
+## Safety
+
+- The browser never sees the Sarvam key, and log messages never contain it or a player's words.
+- `DAILY_TALKS` and `PLAYER_TALKS` limit voice replies per day, for everyone and for one player. `DAILY_LINES` and `PLAYER_LINES` limit new voice lines for both games, and `DAILY_WORDS` the translations. A line is made once, then kept on disk. One player can also make at most 10 a minute. Other websites can't use your server's Sarvam replies through a visitor's browser.
+- The game's page is only allowed to contact this server, so nothing on it can send the camera elsewhere.
+- Only your own computer can open the game unless you set `HOST=0.0.0.0`. Do that when you host it for others, over `https`. If your host puts a proxy in front, set `TRUST_PROXY=1`, or `TRUST_PROXY=cloudflare` on Render. `render.yaml` already does this, and Render asks for the key itself, so the key is never in the code.
+- Anyone who opens a web game can read the part that runs in their browser. The key, the server and its instructions to Sarvam are not in that part.
+
+On camera, the page shows the exercise in big letters, the number left, and your own picture, because you stand two or three metres away. The number left is also called out loud. When a round ends, lift both hands for the next one.
+
+If someone says that something hurts, the game always pauses.
+
