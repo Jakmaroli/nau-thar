@@ -167,3 +167,25 @@ On camera, the page shows the exercise in big letters, the number left, and your
 
 If someone says that something hurts, the game always pauses.
 
+## Where things are
+
+- `server/`: the small server and all Sarvam calls
+- `public/judge.js`, `judge-floor.js`: count moves and spot mistakes
+- `public/plan.js`: turns what you tap or type into a round
+- `public/main.js`: the game itself
+- `public/bargain.js`: understands an offer in every language, and haggles
+- `public/street.js`: opens the page with a still of the street (`street.webp`), then swaps in the living painting
+- `public/form.js`: when Bhima calls during a squat, and what he says while everyone watches you
+- `public/friend.js`: understands a call for a friend, and what the pyramid says
+- `public/picture.js`: the victory picture
+- `public/remember.js`: what they say when you come back
+- `public/watch.js`: the script of the sample round
+- `public/reel.js`, `round.mp4`: the film in it, with the counts the game made. It loads only when someone asks to watch
+- `public/lines.js`: characters and their written lines
+- `public/tongues.js`: Bhima's lines, the numbers and the answers in each language
+- `public/shouts.js`: what the other four shout, in each language
+- `public/written.js`, `words.js`: the buttons and steps in ten languages, and how they get on the screen
+- `public/scene.js`, `body.js`, `stage.js`: the painting, the people, and how they move
+- `public/kuch-nahi/`: the train game, with its lines and moods in `lines.js` and its surprises in `surprises.js`
+- `test/`: run with `npm test`
+
