@@ -77,3 +77,27 @@ Browsers only allow the camera and microphone on `localhost` or an `https` addre
 
 If a voice from Sarvam fails, the terminal says which one and why, such as `Voice failed: Manju, kn-IN, speaker gokul. Sarvam /text-to-speech answered 429`, and your browser reads the line instead. The message never holds your key or what a player said.
 
+## Exercises
+
+Squats, lunges, push-ups, burpees, planks and arm raises. On the first page, write your name if you like, tap up to four pictures, and choose Easy, Medium or Hard. Or tap "or type it" and write what you want, such as "20 push ups and lunges". Tick "I'm sitting down" for a round of arm raises on a chair. Tap anything you picked again to let it go. You finish one exercise before the next one starts, and the round after that brings exercises you haven't done yet. Before each exercise you see it done right, and a small figure keeps doing it beside your camera. The camera counts each rep, and when your form slips, the coach shows your mistake beside the right way to do it. If your legs are out of view it still counts, but it can't check them. For the floor moves, turning side on to the camera works best.
+
+Your streak grows only on days when the camera has seen you exercise.
+
+Tired? Give an excuse. Bhima, Manju and Selvi take turns to answer once they are standing. The meaning is always shown in English. A good excuse buys a rest.
+
+**They remember you.** When you come back, one or two of them greet you while you stand back from the camera. Bhima asks about your last excuse, Manju brings up your last deal, and Selvi asks for one more than last time. After a few days away: "We have been standing here for four days!" When a round ends you can promise to come tomorrow, and they check. Each joke is told once. If something hurt last time, nobody jokes, and Bhima asks if it still does.
+
+**Two friends, one pyramid.** Too tired to go on? Say "Friend, save me!" or tap it under "Give an excuse". Everyone holds still while you step out of the picture and your friend steps in. The friend lifts both hands and carries on from the same number. Call again to swap back. The end page and the victory picture show how many each of you did, and only your own go into your diary. The camera follows one person at a time.
+
+**One good one.** Make the same mistake twice and Bhima stops everyone. The drum goes quiet, the pyramid freezes, and they watch while you do one good one, which counts. If the second try is not there yet either, they let you carry on, so nobody gets stuck. It happens once at most in each exercise.
+
+**Bhima squats with you.** He stands at the bottom and bends as you bend. If your legs are in the picture and you stop halfway down, he calls "A bit more… a bit more!", and "Yes! That's it!" when you get there.
+
+**Bargain.** Say, type or tap an offer such as "only 5 more!" in any of the eleven languages. They ask for more. Answer with yes, no or another number, or say nothing, which means yes. They never go below half of what is left. The rest of that exercise becomes the number you agreed, and "Deal: 6" stays on the page while the camera counts it. Slow down and they remind you that you gave your word. One deal for each exercise. If you say that something hurts, the game pauses, whatever else you said. The bargaining itself is worked out on your device, so it also works without a key. With one, Saaras hears the offer and Bulbul speaks the haggling.
+
+Pause stops the round and keeps your place. Lift both hands to carry on, or choose Stop for today.
+
+Choose your language on the first page: Hindi, Bengali, Marathi, Gujarati, Punjabi, Tamil, Telugu, Kannada, Malayalam, Odia or English. Everyone in the pyramid speaks it: the coach's tips, the numbers, the cheers and shouts, and every answer to an excuse. Each of them has their own voice.
+
+The words on the screen follow your language too, in both games. The buttons and the how-to-play steps are written into the game, so they work without a key. With a key, Sarvam also translates the longer tips and messages, once for each language, and the server keeps them on disk. Without one those stay in English. To read English while the voices speak your language, open the language list and choose "Show them in English". Some texts that are put together while you play, such as the scores in Kuch Nahi, are in English only.
+
