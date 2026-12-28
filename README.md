@@ -136,3 +136,22 @@ That is the price of not collecting anything, and for a game like this we think 
 
 If you share a device, the next player sees your name and streak. Clear this site's data in the browser to remove them.
 
+## What leaves the device
+
+| What | Where it goes |
+| --- | --- |
+| Camera picture and body points | Nowhere. They are used on the device and never saved. |
+| Your name | Nowhere. It is remembered in your browser and shown only on your screen, and in your victory picture if you share it. |
+| What they remember: the kind of your last excuse, how your last deal ended, whether something hurt, your promise | Nowhere. It stays in your browser. If a Sarvam voice speaks a greeting, the server is asked for that ready-made line, never your name. |
+| Your victory picture | Nowhere, until you press Share and pick who gets it. |
+| The exercises and level you choose | Nowhere. Your last choice is remembered in your browser. |
+| Streak and exercise counts | Nowhere. They are kept in your browser. |
+| Your "Save my streak" link | Nowhere, until you send it to someone. It holds your days and language, and the game's server never receives them. |
+| A spoken excuse | The recording goes through this server to Sarvam. In a camera round the microphone listens for excuses, so other talk nearby can be sent too. |
+| A typed or picked excuse | The text goes through this server to Sarvam. |
+| Excuses from today, and the last one from an earlier day | Sent along with a new excuse, so the character can tease you. The last 30 are kept in your browser. |
+| The game's own tips and messages | Sent through this server to Sarvam to be translated. They hold nothing about you. |
+| Kuch Nahi: score, answers and voices you add | Nowhere. |
+
+Without a Sarvam key nothing is sent at all. This server doesn't save or log what players say. Clearing the site's data in the browser erases everything the game remembers.
+
