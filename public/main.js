@@ -7,7 +7,6 @@ import { ANSWERERS, CAST, EXCUSES, REST, isPain, judgeExcuse } from './lines.js'
 import { CODES, TONGUES } from './tongues.js';
 import * as Words from './words.js';
 import { t } from './words.js';
-import { VERSION } from './version.js';
 import { measure, Hands, Squat, Raise, Reach } from './judge.js';
 import { measureFloor, Lunge, Pushup, Plank, Burpee } from './judge-floor.js';
 import * as Plan from './plan.js';
@@ -852,7 +851,7 @@ $('wish').oninput = () => { Store.wish($('wish').value); wishSay(); };
 $('wish').onkeydown = (e) => { if (e.key === 'Enter') start(); };
 $('seated').onchange = wishSay;
 wishSay();
-const CAMERA = 'Your camera video never leaves this device.', CARE = ['\n', 'New to this? Start on Easy, and stop if anything hurts.', `Version ${VERSION}.`];
+const CAMERA = 'Your camera video never leaves this device.', CARE = ['\n', 'New to this? Start on Easy, and stop if anything hurts.'];
 let noted = [[CAMERA, ...CARE]], privacy = noted[0];
 function note(parts, bad = false) { noted = [parts, bad]; $('note').textContent = parts.map((x) => t(x)).join(' '); $('note').classList.toggle('tell', bad); if (mode === 'title') squeeze(); }
 Words.use(Words.wanted(saved), speakPage);
