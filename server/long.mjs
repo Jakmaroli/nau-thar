@@ -61,8 +61,6 @@ export const LONG = [
   "Break today's pot to keep going.",
   'Tap at least one exercise',
   'Four at most in one round',
-  'Your name and camera picture stay on this device. Stop if anything hurts.',
-  'Your picture stays here. Sarvam speaks, and hears your mic while you play. Stop if anything hurts.',
   // Kuch Nahi
   'You be Papa',
   'Got a dare?',

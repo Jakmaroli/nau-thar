@@ -852,8 +852,9 @@ $('wish').oninput = () => { Store.wish($('wish').value); wishSay(); };
 $('wish').onkeydown = (e) => { if (e.key === 'Enter') start(); };
 $('seated').onchange = wishSay;
 wishSay();
-let noted = [['Your name and camera picture stay on this device. Stop if anything hurts.', `Version ${VERSION}.`]], privacy = noted[0];
-function note(parts, bad = false) { noted = [parts, bad]; $('note').textContent = parts.map((x) => t(x)).join(' '); $('note').classList.toggle('tell', bad); }
+const CAMERA = 'Your camera video never leaves this device.', CARE = ['\n', 'New to this? Start on Easy, and stop if anything hurts.', `Version ${VERSION}.`];
+let noted = [[CAMERA, ...CARE]], privacy = noted[0];
+function note(parts, bad = false) { noted = [parts, bad]; $('note').textContent = parts.map((x) => t(x)).join(' '); $('note').classList.toggle('tell', bad); if (mode === 'title') squeeze(); }
 Words.use(Words.wanted(saved), speakPage);
 
 /* ---------- how to play ---------- */
@@ -1013,7 +1014,7 @@ addEventListener('pagehide', closeDevices);
 addEventListener('pageshow', (e) => { if (e.persisted) leave(); }); // back to a page the browser had put to sleep
 function home() { pots($('pots')); $('steps').hidden = Store.streak() > 0; st.close = false; W.setRows(5); steady = 1; $('say').hidden = true; sayT = 0; show('title'); if (brought) bringPage(); }
 
-Talk.check().then((on) => { if (on) note((privacy = ['Your picture stays here. Sarvam speaks, and hears your mic while you play. Stop if anything hurts.', `Version ${VERSION}.`])); });
+Talk.check().then((on) => { if (on) note((privacy = [CAMERA, 'Sarvam hears your mic while you play.', ...CARE])); });
 home();
 fromLink();
 paint();
