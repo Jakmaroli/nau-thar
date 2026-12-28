@@ -29,3 +29,13 @@ The film is edited from free [Pexels](https://www.pexels.com/license/) clips: [1
 
 In the demo video, the people exercising are in free stock clips from Pexels ([squats](https://www.pexels.com/video/5034562/), [more squats](https://www.pexels.com/video/5034577/), [a friend's squats](https://www.pexels.com/video/5034571/), [stretching](https://www.pexels.com/video/5034572/), [push-ups](https://www.pexels.com/video/5034568/), [arm raises](https://www.pexels.com/video/5034330/), [lunges](https://www.pexels.com/video/8171292/), [form check](https://www.pexels.com/video/6525502/)), and the game counted them itself.
 
+## How Sarvam is used
+
+| Step | Sarvam service | What it does |
+| --- | --- | --- |
+| Hear | Speech to text, `saaras:v4` | Turns the spoken excuse into text, mixed languages included |
+| Judge | Prism, `sarvam-prism` | Decides if the excuse is good, weak, repeated, not an excuse, or about pain |
+| Reply | Chat, `sarvam-105b-conversations` | Writes one short line in the language you chose |
+| Translate | Text translation, `mayura:v1` | Puts the game's longer tips and messages in your language, in everyday speech |
+| Speak | Text to speech, `bulbul:v3` | Says it in that character's voice, and speaks all the moods in Kuch Nahi |
+
