@@ -762,7 +762,7 @@ function speakPage() {
   Words.apply(document.body);
   tongues(); argue(); wishSay(); note(...noted); pots($('pots'));
   $('page').scrollTop = 0;
-  layout();
+  paint();
 }
 const argue = () => { $('argue').textContent = Words.now === 'en' ? `Everyone speaks ${TONGUES[lang].name}. Tired? Give an excuse, and they wait.` : t('Tired? Argue, and they wait'); };
 $('tongue').onchange = (e) => {
