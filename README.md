@@ -101,3 +101,9 @@ Choose your language on the first page: Hindi, Bengali, Marathi, Gujarati, Punja
 
 The words on the screen follow your language too, in both games. The buttons and the how-to-play steps are written into the game, so they work without a key. With a key, Sarvam also translates the longer tips and messages, once for each language, and the server keeps them on disk. Without one those stay in English. To read English while the voices speak your language, open the language list and choose "Show them in English". Some texts that are put together while you play, such as the scores in Kuch Nahi, are in English only.
 
+## Voices in Kuch Nahi
+
+Each game stops in five of ten cities, and each city speaks its own language: Hindi, Bengali, Marathi, Gujarati, Punjabi, Tamil, Telugu, Kannada, Malayalam and Odia. With a Sarvam key, Bulbul says the same words angrily, sadly, lovingly, worriedly or while laughing.
+
+Bulbul has no setting for a mood. The game asks for a different speed, expressiveness and punctuation for each one, adds "ha ha ha" for laughing, and changes the pitch and tremble in the browser. "Bulbul report" in the game shows which moods players really hear in each language. Without a key, or if Sarvam doesn't answer at a stop, made-up sounds take over.
+
