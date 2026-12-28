@@ -51,3 +51,12 @@ When the pot breaks, "Your picture" makes a painted picture with your name, what
 
 The game shows these steps before your first round. To read them again, tap "How to play" on the first page.
 
+## How to play Kuch Nahi
+
+1. Listen to how Papa says "nothing". He may be angry, sad, loving, worried or laughing.
+2. Listen to the passengers as the train passes, and tap the one who sounds like him.
+3. Three wrong throws and the game ends. Get through five cities to finish.
+4. Watch for surprises. When the monkey comes, tap it before it steals your points.
+
+The game shows the steps before your first game, and "How to play" on its first screen opens them again.
+
