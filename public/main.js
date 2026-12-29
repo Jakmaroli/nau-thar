@@ -841,6 +841,11 @@ function chosen() {
 // Draws each window to fit the space it has.
 function windows() {
   if (mode !== 'title' || typing) return;
+  // names that would get too small go on two lines
+  const names = [...$('tiles').querySelectorAll('.word')];
+  $('tiles').classList.remove('two-lines');
+  names.forEach(fit);
+  if (names.some((e) => parseFloat(getComputedStyle(e).fontSize) < 11.4)) { names.forEach((e) => (e.style.fontSize = '')); $('tiles').classList.add('two-lines'); }
   // all the sizes first, because drawing one makes the browser measure the next one again
   const sizes = [...$('tiles').children].map((b) => [b, Math.round(b.firstElementChild.clientWidth), Math.round(b.firstElementChild.clientHeight)]);
   for (const [b, w, h] of sizes) {
