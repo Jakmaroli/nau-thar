@@ -1,7 +1,7 @@
 // The game: what you do on camera, what the pyramid does about it, and which page is showing.
 import * as W from './street.js';
 import { MOVES } from './moves.js';
-import { answer, hearOffer, terms } from './bargain.js';
+import { TOP, answer, hearOffer, terms } from './bargain.js';
 import { Calls } from './form.js';
 import { ANSWERERS, CAST, EXCUSES, REST, isPain, judgeExcuse } from './lines.js';
 import { CODES, TONGUES } from './tongues.js';
@@ -21,6 +21,7 @@ import { openReel } from './reel.js';
 import { ROUND, sample } from './watch.js';
 import { greeting } from './remember.js';
 import { callsFriend } from './friend.js';
+import { asksLeft } from './left.js';
 import { pack, unpack } from './streak.js';
 import { ART, toFile, victoryPicture } from './picture.js';
 
@@ -515,6 +516,15 @@ function bargain(offer, atHand) {
   tellDeal(who, 'counter', a.counter);
   if (atHand) excusePage();
 }
+// "How many left?" costs nothing: the drum waits a moment and Bhima says what the camera still has to count.
+function howMany() {
+  noCheer();
+  if (mode !== 'play') { coachT = 0; show('play'); }
+  grace = Math.max(grace, 2);
+  if (haggle) haggle.wait = 8;
+  tellDeal('bhima', 'left', Math.min(TOP, Math.max(1, togo())));
+  hud();
+}
 function strike(n, kind = 'deal', who = haggle.who) {
   const before = togo(), now = Plan.shorten(plan, stage, left, n);
   haggle = null;
@@ -550,6 +560,7 @@ async function excuse({ text, wav }) {
   if (asking || !playing()) return;
   if (text && isPain(text)) { pause(); return; }
   if (text && callsFriend(text)) return swap();
+  if (text && asksLeft(text)) return howMany();
   const typed = text && move() !== 'reach' && hearOffer(text, how());
   if (typed) { bargain(typed, true); return; }
   if (mode !== 'play') { coachT = 0; show('play'); }
@@ -559,9 +570,9 @@ async function excuse({ text, wav }) {
   // an answer that comes back after you have left this round belongs to nobody
   const mine = round, here = () => mine === round && mode !== 'title', who = answerer();
   if (text) say(0, player() || t('You'), `"${text}"`, 'They are thinking about it', 12);
-  let verdict = null, offer = null, friend = false;
+  let verdict = null, offer = null, friend = false, count = false;
   const r = await Talk.ask({ text, wav, memory: used, shake: 1 - steady, who, lang, how: how() }, {
-    heard(words) { friend = !!words && !isPain(words) && callsFriend(words); if (friend) return true; offer = words && !isPain(words) && move() !== 'reach' ? hearOffer(words, how()) : null; if (words && here() && playing()) { say(0, player() || t('You'), `"${words}"`, 'They are thinking about it', 12); if (Talk.live && !offer) S.speak(who, 'hmm', nth()); if (isPain(words)) pause(); } return !!offer; },
+    heard(words) { friend = !!words && !isPain(words) && callsFriend(words); if (friend) return true; count = !!words && !isPain(words) && asksLeft(words); if (count) return true; offer = words && !isPain(words) && move() !== 'reach' ? hearOffer(words, how()) : null; if (words && here() && playing()) { say(0, player() || t('You'), `"${words}"`, 'They are thinking about it', 12); if (Talk.live && !offer) S.speak(who, 'hmm', nth()); if (isPain(words)) pause(); } return !!offer; },
     verdict(v) {
       if (!here()) return;
       verdict = v;
@@ -581,6 +592,7 @@ async function excuse({ text, wav }) {
   if (!here()) return;
   asking = false;
   if (friend) { hud(); return swap(); }
+  if (count) { if (playing()) howMany(); else hud(); return; }
   if (r.offer) { if (playing()) bargain(offer); hud(); return; }
   // any other excuse ends the bargaining, noise does not
   if (verdict && verdict !== 'chatter') haggle = null;
@@ -988,6 +1000,7 @@ $('talk').onclick = () => { if (asking) return; excusePage(); };
 $('less').onclick = () => bargain({ n: +$('less').dataset.n }, true);
 $('yes').onclick = () => bargain({ yes: true });
 $('back').onclick = () => { haggle = null; show('play'); };
+$('many').onclick = howMany;
 // Small painted pictures for the paper slips, in the same order as EXCUSES.
 const MATE = '<circle cx="10" cy="8" r="5" fill="#b0734a"/><circle cx="22" cy="8" r="5" fill="#8a5636"/><path d="M2 28V20Q3 14 10 14 14 14 16 17 18 14 22 14 29 14 30 20V28Z" fill="#a3243b"/><path d="M16 17V28" fill="none"/>';
 const COIN = '<circle cx="16" cy="15" r="13" fill="#e9b23a"/><circle cx="16" cy="15" r="9" fill="#fffaf0"/><path d="M16 9.5l1.7 3.6 3.9.5-2.9 2.7.8 3.9-3.5-1.9-3.5 1.9.8-3.9-2.9-2.7 3.9-.5Z" fill="#a3243b"/>';
