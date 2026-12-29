@@ -47,6 +47,7 @@ In the demo video, the people exercising are in free stock clips from Pexels ([s
 | Hear | Speech to text, `saaras:v4` | Turns the spoken excuse into text, mixed languages included |
 | Judge | Prism, `sarvam-prism` | Decides if the excuse is good, weak, repeated, not an excuse, or about pain |
 | Reply | Chat, `sarvam-105b-conversations` | Writes one short line in the language you chose |
+| Praise | Token Factory, `gemma4` | Writes Bhima's line about your numbers on "Your progress" |
 | Translate | Text translation, `mayura:v1` | Puts the game's longer tips and messages in your language, in everyday speech |
 | Speak | Text to speech, `bulbul:v3` | Says it in that character's voice, and speaks all the moods in Kuch Nahi |
 
@@ -135,9 +136,13 @@ This stays in that one browser on that one device. Another phone, another browse
 
 **If you delete your browsing data, it is gone.** In most browsers, clearing only the history (the list of pages you visited) keeps it, and clearing cookies and site data deletes it. In Safari, clearing the history normally clears the site data too. The streak then starts again from day 1. We can't bring it back, because we have no copy. Only you can, with a link you saved. Safari also deletes this by itself [after seven days in which you don't use the site](https://webkit.org/tracking-prevention/). The game still works as before: you type your name and start again.
 
+### Your progress
+
+"Your progress", on the first page and after each round, shows your last seven days as pots, your days in a row, your best day, and how many of each exercise you have done. Then Bhima tells you how you are doing, out loud and in your language. Gemma 4, on Sarvam's Token Factory, writes that one sentence from your real numbers, and Bulbul speaks it. The server throws the sentence away if it holds a number that isn't yours, and asks Sarvam 105B instead. Without a key, a ready-made line takes its place. The game keeps exercise counts for your last 60 days of play.
+
 ### Save my streak
 
-"Save my streak", on the first page and after each round, gives you a link to keep, for example in a WhatsApp chat with yourself. Open it on a new phone, in another browser or after deleting your browsing data. The game shows how many days in a row it found and adds them only when you tap "Bring it back".
+"Save my streak", in "Your progress" and after each round, gives you a link to keep, for example in a WhatsApp chat with yourself. Open it on a new phone, in another browser or after deleting your browsing data. The game shows how many days in a row it found and adds them only when you tap "Bring it back".
 
 - The link itself holds the days you played and your language. It has no name, no excuses and no exercise counts.
 - The days come after the `#` of the link. Browsers never send that part to a server, so ours doesn't see them.
@@ -189,6 +194,7 @@ If someone says that something hurts, the game always pauses.
 - `public/bargain.js`: understands an offer in every language, and haggles
 - `public/street.js`: opens the page with a still of the street (`street.webp`), then swaps in the living painting
 - `public/form.js`: when Bhima calls during a squat, and what he says while everyone watches you
+- `public/progress.js`: adds up your numbers, and checks that Bhima only says real ones
 - `public/left.js`: understands "How many left?", and Bhima's answers
 - `public/friend.js`: understands a call for a friend, and what the pyramid says
 - `public/picture.js`: the victory picture
