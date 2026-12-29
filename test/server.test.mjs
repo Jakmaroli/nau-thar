@@ -144,6 +144,7 @@ async function voiceAgent(says) {
         send({ type: 'server.action.interaction_connected' });
         send({ type: 'server.system.ping', event_id: 'p1' });
         send({ type: 'server.media.audio_chunk', audio_base64: Buffer.from([1, 0, 2, 0]).toString('base64') });
+        send({ type: 'server.event.transcription', role: 'bot', content: 'Hello, North Har Bhima' }); // it mishears its own greeting
         send({ type: 'server.event.transcription', role: 'user', content: says });
       },
     });

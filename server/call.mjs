@@ -76,6 +76,8 @@ export function wav(pcm) {
   h.writeUInt32LE(16000, 24); h.writeUInt32LE(32000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
   return Buffer.concat([h, pcm]);
 }
+// Are these mostly the same words?
+const same = (a, b) => { const w = (x) => x.toLowerCase().split(/[\s,.!?।]+/).filter(Boolean), of = new Set(w(b)), all = w(a); return all.filter((x) => of.has(x)).length > all.length * 0.4; };
 // write(wav): turns sound into words, used only if the words don't come with the call.
 // page: { text(object), sound(bytes), over(why, lines, connected) }. Gives { hear(bytes), close() }. lines: what was said, kept only until the call ends.
 export function ring({ lang, who, write }, page) {
@@ -108,7 +110,7 @@ export function ring({ lang, who, write }, page) {
     if (!over) page.text(line);
   };
   const turns = { you: new Turn(), bhima: new Turn() }, writing = [];
-  let told = false; // the words of the call come from Sarvam by themselves, as they normally do
+  let greeted = false, told = false; // the words of the call come from Sarvam by themselves, as they normally do
   function words(from, piece, wait = 1500) {
     if (!piece || !write || told || writing.length > 80) return;
     writing.push(new Promise((r) => setTimeout(r, wait)).then(async () => {
@@ -141,7 +143,15 @@ export function ring({ lang, who, write }, page) {
         page.sound(sound);
         if (on) words('bhima', turns.bhima.push(sound));
       } else if (m.type === 'server.event.user_interrupt') page.text({ hush: true });
-      else if (m.type === 'server.event.transcription' && typeof m.content === 'string') { told = true; spoken(m.role === 'user' ? 'you' : 'bhima', m.content); }
+      else if (m.type === 'server.event.transcription' && typeof m.content === 'string') {
+        told = true;
+        if (m.role === 'user') return spoken('you', m.content);
+        // Sarvam writes his greeting down too, but late and misheard ("North Har"). The page already shows the right words.
+        const first = !greeted;
+        greeted = true;
+        if (first && (!lines.some((l) => l.who === 'you') || same(m.content, greeting))) return;
+        spoken('bhima', m.content);
+      }
       // his words may come as plain text instead
       else if (m.type === 'server.media.text' && typeof m.text === 'string' && !got['event.transcription']) { told = true; spoken('bhima', m.text); }
       else if (m.type === 'server.action.interaction_end') stop('Bhima hung up');
