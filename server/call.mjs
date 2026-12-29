@@ -110,9 +110,11 @@ export function ring({ lang, who, write }, page) {
     if (!over) page.text(line);
   };
   const turns = { you: new Turn(), bhima: new Turn() }, writing = [];
-  let greeted = false, told = false; // the words of the call come from Sarvam by themselves, as they normally do
+  let greeted = false, said = 0, told = false; // the words of the call come from Sarvam by themselves, as they normally do
   function words(from, piece, wait = 1500) {
     if (!piece || !write || told || writing.length > 80) return;
+    // his first words are the greeting, and the page already shows it
+    if (from === 'bhima' && !said++) return;
     writing.push(new Promise((r) => setTimeout(r, wait)).then(async () => {
       if (told) return;
       const text = await write(wav(piece.sound));
