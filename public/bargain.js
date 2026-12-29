@@ -54,7 +54,7 @@ const OFFER = set(`only just another more last enough deal done
   ମାତ୍ର ଆଉ ଖାଲି କେବଳ ଶେଷ ଯଥେଷ୍ଟ କରିବି ବସ୍ ବସ`);
 // Words that may stand beside the number without turning it into something else.
 const FINE = set(`is are ok okay please then and i i'm i'll ill will can do no that thats that's reps rep times left to go to hi haan han theek thik chalo karunga karungi karenge bhai yaar maximum max minimum tak
-  squat squats lunge lunges pushup pushups push-up push-ups push burpee burpees plank arm raise raises
+  squat squats lunge lunges pushup pushups push-up push-ups push burpee burpees plank arm raise raises jumping jack jacks
   ठीक चलो हाँ भाई यार तक स्क्वाट स्क्वैट लंज पुश-अप पुशअप बर्पी ঠিক আচ্ছা স্কোয়াট ઠીક સારું સ્ક્વોટ ਠੀਕ ਚਲੋ ਸਕੁਐਟ சரி ஸ்குவாட் సరే స్క్వాట్ ಸರಿ ಸ್ಕ್ವಾಟ್ ശരി സ്ക്വാട്ട് ଠିକ୍ ସ୍କ୍ୱାଟ୍`);
 const SECOND = /^(s|sec|secs|seconds?|सेकंड|सेकेंड|সেকেন্ড|સેકન્ડ|ਸਕਿੰਟ|விநாடி|செகண்ட்|సెకన్లు|సెకండ్లు|ಸೆಕೆಂಡು|ಸೆಕೆಂಡ್|സെക്കൻഡ്|ସେକେଣ୍ଡ)$/;
 // "10 more minutes" is about time, not about how many.

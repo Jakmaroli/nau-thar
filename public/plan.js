@@ -8,17 +8,18 @@ const WORDS = {
   plank: ['plank', 'planks', 'planking', 'प्लैंक', 'प्लांक'],
   burpee: ['burpee', 'burpees', 'burpie', 'burpies', 'burpi', 'burpis', 'बर्पी', 'बर्पीज़'],
   raise: ['armraise', 'armraises', 'armsup', 'raises', 'handraise', 'handraises'],
+  jack: ['jumpingjack', 'jumpingjacks', 'jack', 'jacks', 'starjump', 'starjumps', 'जंपिंगजैक', 'जैक'],
 };
 const GOALS = [
   [/^(legs?|thighs?|glutes?|knees?|pair)$/, ['squat', 'lunge']],
   [/^(chest|triceps?|biceps?|seena)$/, ['pushup']],
   [/^(arms?|shoulders?|upperbody)$/, ['pushup', 'raise']],
   [/^(abs|core|belly|stomach|tummy|pet|sixpack)$/, ['plank']],
-  [/^(cardio|hiit|sweat|weightloss|fat|fatloss|fullbody)$/, ['burpee', 'squat']],
+  [/^(cardio|hiit|sweat|weightloss|fat|fatloss|fullbody)$/, ['jack', 'burpee', 'squat']],
 ];
-const CANNOT = /^(yoga|crunch|crunches|situps?|pullups?|chinups?|jumpingjacks?|jacks|running|run|jog|jogging|skipping|cycling|zumba|dance|dumbbells?|deadlifts?|benchpress|suryanamaskar|mountainclimbers?|highknees|stretch|stretching|swimming|walk|walking)$/;
+const CANNOT = /^(yoga|crunch|crunches|situps?|pullups?|chinups?|running|run|jog|jogging|skipping|cycling|zumba|dance|dumbbells?|deadlifts?|benchpress|suryanamaskar|mountainclimbers?|highknees|stretch|stretching|swimming|walk|walking)$/;
 const NUMBERS = { ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100, five: 5, two: 2, three: 3, four: 4, six: 6, eight: 8, twelve: 12, one: 1, das: 10, bees: 20, paanch: 5, half: 0.5 };
-export const EACH = { squat: 5, raise: 6, lunge: 6, pushup: 4, plank: 10, burpee: 3 };
+export const EACH = { squat: 5, raise: 6, jack: 10, lunge: 6, pushup: 4, plank: 10, burpee: 3 };
 // How much each row asks for, by level. Easy is EACH.
 export const LEVELS = { Easy: 1, Medium: 1.5, Hard: 2 };
 export const eachAt = (level) => Object.fromEntries(Object.entries(EACH).map(([m, n]) => [m, Math.round(n * (LEVELS[level] || 1))]));
@@ -109,7 +110,7 @@ export function build(asks, each = EACH) {
   return [...plan, ['reach', 1]];
 }
 // The round after this one: two other exercises, the ones you haven't done yet first.
-const ORDER = ['squat', 'pushup', 'lunge', 'plank', 'raise', 'burpee'];
+const ORDER = ['squat', 'pushup', 'lunge', 'plank', 'raise', 'jack', 'burpee'];
 export function next(plan, done, each = EACH) {
   const just = new Set(plan.map(([m]) => m)), others = ORDER.filter((m) => !just.has(m));
   for (const m of just) done.add(m);

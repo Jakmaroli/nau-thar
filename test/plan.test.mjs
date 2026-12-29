@@ -133,3 +133,7 @@ test('no typed text can break a round', () => {
     for (const [m, n] of plan) assert.ok(MOVES[m] && Number.isInteger(n) && n >= 1 && n <= 300, `${text}: ${m} ${n}`);
   }
 });
+test('jumping jacks are understood, by number too', () => {
+  assert.deepEqual(asks('20 jumping jacks'), [['jack', 20]]);
+  assert.deepEqual(asks('15 jacks and 5 squats'), [['jack', 15], ['squat', 5]]);
+});
