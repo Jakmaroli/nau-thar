@@ -1,12 +1,13 @@
 // Sends an excuse to the server and reports each step. Without a server or a key, the scripted judge answers.
 import { judgeExcuse } from './lines.js';
 
-export let live = false;
+export let live = false, calls = false; // calls: this server can phone Bhima
 export async function check() {
   try {
     const r = await fetch('api/health');
-    live = r.ok && (r.headers.get('content-type') || '').includes('json') && (await r.json()).sarvam === true;
-  } catch { live = false; }
+    const can = r.ok && (r.headers.get('content-type') || '').includes('json') ? await r.json() : {};
+    live = can.sarvam === true; calls = can.call === true;
+  } catch { live = calls = false; }
   return live;
 }
 // One sentence about your progress. Only these few numbers are sent. Without a key, or if it fails, the page uses a written line.

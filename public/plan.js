@@ -109,6 +109,11 @@ export function build(asks, each = EACH) {
   while (plan.length < 4) plan.push(['raise', each.raise]);
   return [...plan, ['reach', 1]];
 }
+// One exercise shared out over all four rows, for a deal made on the phone.
+export function only(move, count, each = EACH) {
+  const n = Math.max(4, count ?? each[move] * 4), at = (i) => Math.round((n * i) / 4);
+  return [...[0, 1, 2, 3].map((i) => [move, at(i + 1) - at(i)]), ['reach', 1]];
+}
 // Today's challenge: the same for everyone on the same day, and a different one the next day.
 const DARES = [
   [['jack', 20], ['squat', 12]], [['pushup', 8], ['lunge', 12]], [['plank', 30], ['raise', 16]], [['squat', 20], ['jack', 16]],

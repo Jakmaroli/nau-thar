@@ -1,20 +1,26 @@
 // Listens hands-free. Notices when you start and stop speaking, and hands over that piece as a 16 kHz WAV.
 const RATE = 16000, START = 3, STOP = 0.75, LONGEST = 9, SHORTEST = 0.45;
 
+// 16-bit samples at 16 kHz.
+export function pcm(samples, rate) {
+  const out = new Int16Array(Math.floor((samples.length * RATE) / rate));
+  for (let i = 0; i < out.length; i++) {
+    // average the samples that fall into this one, which also removes most of what 16 kHz cannot hold
+    const a = Math.floor((i * rate) / RATE), b = Math.max(a + 1, Math.floor(((i + 1) * rate) / RATE));
+    let v = 0;
+    for (let j = a; j < b; j++) v += samples[j] || 0;
+    out[i] = Math.max(-1, Math.min(1, v / (b - a))) * 32767;
+  }
+  return out;
+}
 export function wav(samples, rate) {
-  const n = Math.floor((samples.length * RATE) / rate), out = new DataView(new ArrayBuffer(44 + n * 2));
+  const data = pcm(samples, rate), n = data.length, out = new DataView(new ArrayBuffer(44 + n * 2));
   const text = (at, s) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)));
   text(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); text(8, 'WAVEfmt ');
   out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
   out.setUint32(24, RATE, true); out.setUint32(28, RATE * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
   text(36, 'data'); out.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) {
-    // average the samples that fall into this one, which also removes most of what 16 kHz cannot hold
-    const a = Math.floor((i * rate) / RATE), b = Math.max(a + 1, Math.floor(((i + 1) * rate) / RATE));
-    let v = 0;
-    for (let j = a; j < b; j++) v += samples[j] || 0;
-    out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v / (b - a))) * 32767, true);
-  }
+  data.forEach((v, i) => out.setInt16(44 + i * 2, v, true));
   return new Uint8Array(out.buffer);
 }
 

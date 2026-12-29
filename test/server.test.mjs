@@ -6,13 +6,14 @@ import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-let fake, server, base, said = 'A cow is in my room', scores = { belief: 1.7, hurt: 0.02, excuse: 0.95 }, broken = '', gemma = '', calls = [], answers = null;
+let fake, server, base, said = 'A cow is in my room', scores = { belief: 1.7, hurt: 0.02, excuse: 0.95 }, broken = '', gemma = '', calls = [], answers = null, deal = null;
 before(async () => {
   fake = createServer(async (req, res) => {
     const parts = []; for await (const p of req) parts.push(p);
     const body = Buffer.concat(parts).toString('latin1');
     calls.push({ url: req.url, key: req.headers['api-subscription-key'], body });
     if (broken && req.url.includes(broken)) return res.writeHead(500).end(JSON.stringify({ error: { code: 'internal', message: `could not read ${body.slice(0, 400)} for ${req.headers['api-subscription-key']}` } }));
+    if (body.includes('"name":"deal"')) return res.writeHead(200).end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(deal) } }] }));
     const out = {
       '/speech-to-text': { transcript: heard(body), language_code: 'en-IN' },
       '/v2/systemone': { answers: { belief: { score: scores.belief }, hurt: { noul: scores.hurt }, excuse: { noul: scores.excuse } } },
@@ -126,6 +127,72 @@ test('large files travel packed and arrive whole', async () => {
   assert.equal(r.headers.get('content-encoding'), 'gzip');
   assert.equal(await r.text(), raw);
   assert.equal((await fetch(base + '/three.min.js', { headers: { 'if-none-match': 'W/' + r.headers.get('etag') } })).status, 304);
+});
+// A stand-in for Sarvam Voice Agents: it says hello, hears one sentence, and waits.
+async function voiceAgent(says) {
+  const { accept } = await import('../server/socket.mjs'), got = [], s = createServer((req, res) => { got.push({ url: req.url, key: req.headers['x-api-key'] }); res.end(JSON.stringify({ url: `ws://localhost:${s.address().port}/live?token=once` })); });
+  s.on('upgrade', (req, socket) => {
+    const line = accept(req, socket, {
+      close() {},
+      message(data) {
+        const m = JSON.parse(data), send = (o) => line.send(JSON.stringify(o));
+        got.push(m);
+        if (m.type !== 'client.action.interaction_start') return;
+        send({ type: 'server.action.interaction_connected' });
+        send({ type: 'server.system.ping', event_id: 'p1' });
+        send({ type: 'server.media.audio_chunk', audio_base64: Buffer.from([1, 0, 2, 0]).toString('base64') });
+        send({ type: 'server.event.transcription', role: 'user', content: says });
+      },
+    });
+  });
+  await new Promise((r) => s.listen(0, r));
+  return { got, s };
+}
+const phoneCall = (query, headers = {}) => new Promise((done) => {
+  // Node's own WebSocket can name the page it comes from only here
+  const ws = new WebSocket(`${base.replace('http', 'ws')}/api/call?lang=${query}`, { headers: { origin: base, ...headers } }), all = [];
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = ({ data }) => {
+    if (typeof data !== 'string') return all.push(new Uint8Array(data).length);
+    const m = JSON.parse(data);
+    all.push(m);
+    if (m.said) { ws.send(new Uint8Array([5, 0, 6, 0])); setTimeout(() => ws.send('bye'), 80); }
+  };
+  ws.onclose = () => done(all);
+  ws.onerror = () => done(all);
+});
+test('a phone call with Bhima: the key stays here, the deal comes back, and there is a limit', { skip: typeof WebSocket !== 'function' }, async () => {
+  assert.equal((await (await fetch(base + '/api/health')).json()).call, false);
+  assert.deepEqual(await phoneCall('ta'), [], 'no agent, no call');
+  const agent = await voiceAgent('எட்டு ஸ்குவாட்'), old = answers;
+  process.env.VOICE_AGENTS_BASE = `http://localhost:${agent.s.address().port}/`;
+  process.env.VOICE_AGENTS_KEY = 'voice-key';
+  process.env.VOICE_AGENT = 'org/space/app';
+  process.env.PLAYER_CALLS = '2';
+  try {
+    const { callState } = await import('../server/call.mjs');
+    assert.equal(callState(), 'Call Bhima: on.');
+    process.env.VOICE_AGENT = 'app';
+    assert.match(callState(), /org_id\/workspace_id\/app_id/);
+    process.env.VOICE_AGENT = 'org/space/app';
+    assert.equal((await (await fetch(base + '/api/health')).json()).call, true);
+    deal = { exercise: 'squat', count: 80 };
+    const all = await phoneCall('ta');
+    assert.deepEqual(all, [{ on: true }, 4, { who: 'you', said: 'எட்டு ஸ்குவாட்' }, { over: { deal: { move: 'squat', count: 15 } } }]);
+    assert.ok(!JSON.stringify(all).includes('voice-key'));
+    const [first, start] = agent.got;
+    assert.equal(first.url, '/orgs/org/workspaces/space/apps/app/url?interaction_type=call');
+    assert.equal(first.key, 'voice-key');
+    assert.equal(start.initial_language_name, 'Tamil');
+    assert.match(start.agent_variables.greeting, /பீமா/);
+    assert.ok(agent.got.some((m) => m.type === 'client.system.pong' && m.event_id === 'p1'));
+    assert.ok(agent.got.some((m) => m.audio_base64 === Buffer.from([5, 0, 6, 0]).toString('base64')));
+    assert.deepEqual(await phoneCall('ta', { origin: 'https://elsewhere.example' }), [], 'not from another website');
+    assert.deepEqual(await phoneCall('xx'), []);
+    deal = { exercise: 'none', count: 0 };
+    assert.deepEqual((await phoneCall('en')).at(-1), { over: { deal: null } });
+    assert.deepEqual(await phoneCall('en'), [{ over: { limit: true } }]);
+  } finally { agent.s.closeAllConnections(); agent.s.close(); delete process.env.VOICE_AGENTS_KEY; delete process.env.PLAYER_CALLS; answers = old; }
 });
 test('a wrong limit in .env falls back instead of switching the limit off', async () => {
   process.env.DAILY_TALKS = '1';

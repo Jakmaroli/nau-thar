@@ -27,6 +27,7 @@
 <link rel="modulepreload" href="store.js">
 <link rel="modulepreload" href="streak.js">
 <link rel="modulepreload" href="mic.js">
+<link rel="modulepreload" href="phone.js">
 <link rel="modulepreload" href="eye.js">
 <link rel="modulepreload" href="border.js">
 <link rel="modulepreload" href="niche.js">
@@ -52,6 +53,7 @@
 <div id="say" role="status" hidden><b></b><strong></strong><span></span></div>
 <a id="kuch" href="kuch-nahi/index.html" hidden><span>Play Kuch Nahi</span></a>
 <button id="tips" type="button" hidden>How to play</button>
+<button id="dial" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3Q3 4 3.5 8 5 17 15 20.5 19.5 21 21 17L16.5 14 14 16Q10 14 8 10L10 7.5Z" fill="currentColor"/></svg><span>Call Bhima</span></button>
 <button id="judges" type="button" hidden>Judges: watch a round</button>
 <div id="page">
 
@@ -81,6 +83,15 @@
 </ol>
 <p class="small">If something hurts, press Pause.</p>
 <button id="got" class="go">Got it</button>
+</section>
+
+<section data-mode="call" hidden>
+<h2>Call Bhima</h2>
+<p id="ls" aria-live="polite"></p>
+<p id="lc" aria-live="polite"></p>
+<p id="ly"></p>
+<p class="small" id="lt"></p>
+<div class="row"><button id="lgo" class="go"></button><button id="lno"></button></div>
 </section>
 
 <section data-mode="watch" hidden>

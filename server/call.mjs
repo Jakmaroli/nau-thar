@@ -1,0 +1,86 @@
+// "Call Bhima": a live call with a Sarvam Voice Agent. The page talks only to this server, and this server talks to Sarvam,
+// so the key stays here and the call can be cut off on time. Nothing that is said is kept or logged.
+// The message shapes follow Sarvam's own web SDK, @sarvam/voice-agents-sdk 0.0.42, read on 29 Dec 2026.
+import { TONGUES } from '../public/tongues.js';
+
+// What Bhima says first. The agent's greeting is set to the variable "greeting", so he starts in the player's language.
+const GREETING = {
+  hi: 'हैलो, मैं नौ थर से भीमा! हम सब तुम्हारा इंतज़ार कर रहे हैं। कसरत करने कब आओगे?',
+  bn: 'হ্যালো, নৌ থর থেকে ভীমা বলছি! আমরা সবাই তোমার জন্য অপেক্ষা করছি। ব্যায়াম করতে কখন আসবে?',
+  mr: 'हॅलो, नौ थर मधून भीमा बोलतोय! आम्ही सगळे तुमची वाट बघतोय. व्यायामाला कधी येताय?',
+  gu: 'હેલો, નૌ થરથી ભીમા બોલું છું! અમે બધા તમારી રાહ જોઈએ છીએ. કસરત કરવા ક્યારે આવશો?',
+  pa: 'ਹੈਲੋ, ਮੈਂ ਨੌ ਥਰ ਤੋਂ ਭੀਮਾ ਬੋਲ ਰਿਹਾ ਹਾਂ! ਅਸੀਂ ਸਾਰੇ ਤੁਹਾਡੀ ਉਡੀਕ ਕਰ ਰਹੇ ਹਾਂ। ਕਸਰਤ ਕਰਨ ਕਦੋਂ ਆਓਗੇ?',
+  ta: 'ஹலோ, நௌ தர்ல இருந்து பீமா பேசறேன்! நாங்க எல்லாரும் உங்களுக்காக காத்திருக்கோம். உடற்பயிற்சி பண்ண எப்போ வருவீங்க?',
+  te: 'హలో, నౌ థర్ నుంచి భీమా మాట్లాడుతున్నాను! మేమంతా మీ కోసం ఎదురు చూస్తున్నాం. వ్యాయామం చేయడానికి ఎప్పుడు వస్తారు?',
+  kn: 'ಹಲೋ, ನೌ ಥರ್‌ನಿಂದ ಭೀಮಾ ಮಾತಾಡ್ತಿದ್ದೀನಿ! ನಾವೆಲ್ಲಾ ನಿಮಗಾಗಿ ಕಾಯ್ತಿದ್ದೀವಿ. ವ್ಯಾಯಾಮ ಮಾಡೋಕೆ ಯಾವಾಗ ಬರ್ತೀರಾ?',
+  ml: 'ഹലോ, നൗ ഥറിൽ നിന്ന് ഭീമയാണ്! ഞങ്ങളെല്ലാവരും നിങ്ങളെ കാത്തിരിക്കുകയാണ്. വ്യായാമം ചെയ്യാൻ എപ്പോ വരും?',
+  od: 'ହେଲୋ, ନୌ ଥରରୁ ଭୀମା କହୁଛି! ଆମେ ସମସ୍ତେ ତୁମକୁ ଅପେକ୍ଷା କରିଛୁ। ବ୍ୟାୟାମ କରିବାକୁ କେବେ ଆସିବ?',
+  en: 'Hello, Bhima here from Nau Thar! We are all waiting for you. When are you coming to exercise?',
+};
+const from = () => process.env.VOICE_AGENTS_BASE || 'https://apps.sarvam.ai/api/app-runtime/';
+const safe = (url, plain, secure) => { const u = new URL(url); return u.protocol === secure || (u.protocol === plain && /^(localhost|127\.0\.0\.1)$/.test(u.hostname)); };
+const LONGEST = 125;
+// VOICE_AGENT holds org_id/workspace_id/app_id, and a version after that if you want a fixed one.
+const agent = () => { const p = String(process.env.VOICE_AGENT || '').trim().split('/'); return p.length >= 3 && p.length <= 4 && p.every((x) => /^[\w.-]{1,80}$/.test(x)) ? p : null; };
+export const canCall = () => !!process.env.VOICE_AGENTS_KEY && !!agent() && typeof WebSocket === 'function' && safe(from(), 'http:', 'https:');
+
+// One line for the log when the server starts, so a missing or mistyped setting is easy to spot. It never holds a value.
+export const callState = () => (canCall() ? 'Call Bhima: on.'
+  : !process.env.VOICE_AGENTS_KEY && !process.env.VOICE_AGENT ? 'Call Bhima: off, VOICE_AGENTS_KEY and VOICE_AGENT are not set.'
+  : !process.env.VOICE_AGENTS_KEY ? 'Call Bhima: off, VOICE_AGENTS_KEY is not set.'
+  : !process.env.VOICE_AGENT ? 'Call Bhima: off, VOICE_AGENT is not set.'
+  : !agent() ? 'Call Bhima: off, VOICE_AGENT must be org_id/workspace_id/app_id, with a slash between them.'
+  : typeof WebSocket !== 'function' ? 'Call Bhima: off, it needs Node 22 or newer.' : 'Call Bhima: off, VOICE_AGENTS_BASE must start with https.');
+const HINT = { 401: 'VOICE_AGENTS_KEY was refused', 403: 'VOICE_AGENTS_KEY was refused, or it belongs to another workspace', 404: 'no such agent, so check VOICE_AGENT', 422: 'VOICE_AGENT looks wrong, or the agent has no saved version', 402: 'the credits may be used up', 429: 'too many calls at once' };
+// A signed address for one call. It works once and needs no key.
+async function address(who) {
+  const [org, workspace, app, version] = agent(), q = { interaction_type: 'call', ...(version && { version }) };
+  const res = await fetch(`${from()}orgs/${org}/workspaces/${workspace}/apps/${app}/url?${new URLSearchParams(q)}`, { headers: { 'X-API-Key': process.env.VOICE_AGENTS_KEY }, signal: AbortSignal.timeout(8000), redirect: 'error' });
+  if (!res.ok) throw Object.assign(new Error(`Call Bhima: Sarvam answered ${res.status}${HINT[res.status] ? `, ${HINT[res.status]}` : ''}.`), { safe: true });
+  const given = (await res.json()).url;
+  if (!given) throw Object.assign(new Error('Call Bhima: Sarvam gave no address for the call. Save (commit) a version of the agent first.'), { safe: true });
+  const url = new URL(given);
+  if (!safe(url, 'ws:', 'wss:')) throw Object.assign(new Error('Sarvam gave a call address that is not secure'), { safe: true });
+  for (const [k, v] of Object.entries({ user_identifier: who, user_identifier_type: 'custom', input_sample_rate: 16000, output_sample_rate: 16000, interaction_type: 'call' })) url.searchParams.set(k, v);
+  return url.href;
+}
+// Sound comes as plain 16-bit samples, now and then with a WAV header in front.
+const samples = (b) => { if (b.toString('latin1', 0, 4) !== 'RIFF') return b; const at = b.indexOf('data', 12, 'latin1'); return at < 0 ? b.subarray(44) : b.subarray(at + 8); };
+// page: { text(object), sound(bytes), over(why, lines, connected) }. Gives { hear(bytes), close() }. lines: what was said, kept only until the call ends.
+export function ring({ lang, who }, page) {
+  const greeting = GREETING[lang];
+  let ws = null, over = false, on = false;
+  const lines = [];
+  const now = () => Date.now() / 1000, tell = (type, more) => { if (ws?.readyState === 1) ws.send(JSON.stringify({ type, origin: 'client', timestamp: now(), ...more })); };
+  const stop = (why) => { if (over) return; over = true; clearTimeout(timer); clearTimeout(slow); tell('client.action.interaction_end'); try { ws?.close(); } catch {} page.over(why, lines, on); };
+  const timer = setTimeout(() => stop('time'), LONGEST * 1000);
+  // nobody should listen to it ringing for long
+  const slow = setTimeout(() => { if (!on) { console.error('Call Bhima: the agent did not pick up in 20 seconds.'); stop('failed'); } }, 20_000);
+  address(who).then((url) => {
+    if (over) return;
+    ws = new WebSocket(url);
+    ws.onopen = () => (over ? ws.close() : tell('client.action.interaction_start', { agent_variables: { greeting }, initial_language_name: TONGUES[lang].name, initial_bot_message: greeting }));
+    ws.onerror = () => { if (!over) console.error('Call Bhima: the connection for the call failed.'); stop('failed'); };
+    ws.onclose = () => stop('ended');
+    ws.onmessage = (e) => {
+      let m;
+      try { m = JSON.parse(e.data); } catch { return; }
+      if (over || !m) return;
+      if (m.type === 'server.system.ping') tell('client.system.pong', { event_id: m.event_id });
+      else if (m.type === 'server.action.interaction_connected') { on = true; page.text({ on }); }
+      else if (m.type === 'server.media.audio_chunk') { if (typeof m.audio_base64 === 'string' && m.audio_base64) page.sound(samples(Buffer.from(m.audio_base64, 'base64'))); }
+      else if (m.type === 'server.event.user_interrupt') page.text({ hush: true });
+      else if (m.type === 'server.event.transcription' && typeof m.content === 'string') {
+        const line = { who: m.role === 'user' ? 'you' : 'bhima', said: m.content.slice(0, 600) };
+        lines.push(line);
+        if (lines.length > 60) lines.shift();
+        page.text(line);
+      }
+      else if (m.type === 'server.action.interaction_end') stop('ended');
+    };
+  }).catch((e) => { console.error(e.safe ? e.message : `Call Bhima: no answer from Sarvam (${e.cause?.code || e.name}).`); stop('failed'); });
+  return {
+    hear(pcm) { tell('client.media.audio_chunk', { audio_base64: pcm.toString('base64'), format: 'audio/wav', sample_rate: 16000 }); },
+    close: () => stop('hung up'),
+  };
+}

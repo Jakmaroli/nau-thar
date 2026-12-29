@@ -1,6 +1,6 @@
 // Serves the game and keeps the Sarvam key off the browser. No dependencies.
 import { createServer } from 'node:http';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize, sep } from 'node:path';
@@ -16,7 +16,9 @@ if (existsSync(join(ROOT, '.env')))
     if (m && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
   }
 
-const { hear, weigh, reply, cheerOn, speak, translate, usable } = await import('./sarvam.mjs');
+const { hear, weigh, reply, cheerOn, agreedOn, speak, translate, usable } = await import('./sarvam.mjs');
+const { callState, canCall, ring } = await import('./call.mjs');
+const { accept } = await import('./socket.mjs');
 const { LONG } = await import('./long.mjs');
 const { hearOffer } = await import('../public/bargain.js');
 const { callsFriend } = await import('../public/friend.js');
@@ -66,11 +68,11 @@ async function read(req, max) {
 
 /* ---------- limits, so nobody can use up the Sarvam credits ---------- */
 const CACHE = process.env.CACHE_DIR || join(ROOT, '.cache'), COUNT = join(CACHE, 'today.json'), BUSY = 12;
-let day = { date: '', talks: 0, lines: 0, words: 0 }, players = new Map(), now = 0;
+let day = { date: '', talks: 0, lines: 0, words: 0, calls: 0 }, players = new Map(), now = 0;
 try { day = { ...day, ...JSON.parse(readFileSync(COUNT, 'utf8')) }; } catch {}
 function today() {
   const date = new Date().toDateString();
-  if (day.date !== date) { day = { date, talks: 0, lines: 0, words: 0 }; players = new Map(); }
+  if (day.date !== date) { day = { date, talks: 0, lines: 0, words: 0, calls: 0 }; players = new Map(); }
   return day;
 }
 // Kept on disk too, so a restart doesn't hand out a fresh allowance.
@@ -83,7 +85,7 @@ function addressOf(req) {
 }
 function player(req) {
   today();
-  const id = addressOf(req), p = players.get(id) || { talks: 0, lines: 0, recent: [] };
+  const id = addressOf(req), p = players.get(id) || { talks: 0, lines: 0, calls: 0, rings: 0, recent: [] };
   if (players.size < 20_000) players.set(id, p);
   return p;
 }
@@ -307,7 +309,7 @@ export const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_
     if (path === '/api/talk') return req.method === 'POST' ? await talk(req, res) : json(res, 405, { error: 'Not allowed' });
     if (path === '/api/progress') return req.method === 'POST' ? await progress(req, res) : json(res, 405, { error: 'Not allowed' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Not allowed' });
-    if (path === '/api/health') return json(res, 200, { sarvam: hasKey() });
+    if (path === '/api/health') return json(res, 200, { sarvam: hasKey(), call: canCall() });
     const m = path.match(/^\/api\/line\/(\w{1,20})\/(\w{1,20})\/(\d{1,4})$/);
     if (m) return await fixedLine(req, res, m[1], m[2], +m[3]);
     const w = path.match(/^\/api\/words\/(\w\w)$/);
@@ -324,8 +326,51 @@ export const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_
 });
 server.maxConnections = 2000;
 
+// A phone call with Bhima, over a WebSocket. Up: the microphone. Down: his voice, and the words of the call.
+let phones = 0;
+server.on('upgrade', (req, socket) => {
+  socket.on('error', () => {});
+  const no = (code) => socket.end(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`);
+  let url;
+  try { url = new URL(req.url, 'http://x'); } catch { return no('400 Bad Request'); }
+  // a browser always says which page a call comes from
+  if (url.pathname !== '/api/call' || !canCall()) return no('404 Not Found');
+  if (!req.headers.origin || !ownPage(req)) return no('403 Forbidden');
+  const lang = url.searchParams.get('lang');
+  if (!Object.hasOwn(TONGUES, lang)) return no('400 Bad Request');
+  let phone = null, heard = 0;
+  const page = accept(req, socket, {
+    // about two minutes of sound and no more, so nobody can pour data through
+    message(data, isText) { if (isText) return phone?.close(); // the player hung up, and waits to hear what was agreed
+      if (data.length <= 8192 && (heard += data.length) < 5_000_000) phone?.hear(data); },
+    close() { phone?.close(); },
+  });
+  if (!page) return;
+  const end = (what) => { page.send(JSON.stringify({ over: what })); page.close(); };
+  const d = today(), p = player(req);
+  if (d.calls >= setting('DAILY_CALLS', 15) || p.calls >= setting('PLAYER_CALLS', 3)) return end({ limit: true });
+  if (phones >= 4 || p.calling || ++p.rings > 12) return end({ failed: true });
+  d.calls++; p.calls++; p.calling = true; phones++;
+  remember();
+  phone = ring({ lang, who: randomUUID() }, {
+    text: (m) => page.send(JSON.stringify(m)),
+    sound: (b) => page.send(b),
+    async over(why, lines, connected) {
+      phones--; p.calling = false;
+      // a call that never got through costs nothing
+      if (!connected) { d.calls--; p.calls--; remember(); return end({ failed: true }); }
+      if (!page.open) return;
+      const said = lines.filter((l) => l.who === 'you');
+      if (said.some((l) => isPain(l.said))) return end({ hurt: true });
+      let deal = null;
+      try { if (said.length && hasKey()) deal = await agreedOn(lines, note); } catch (e) { note(e); }
+      end({ deal });
+    },
+  });
+});
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Only this computer can reach it, unless HOST=0.0.0.0 opens it to the network
   const port = Number(process.env.PORT || 5173), host = process.env.HOST || '127.0.0.1';
-  server.listen(port, host, () => { warm().catch(note); console.log(`Nau Thar, version ${VERSION}, is at http://localhost:${port}  (${hasKey() ? 'Sarvam key found' : 'no Sarvam key: replies are scripted'})`); });
+  server.listen(port, host, () => { warm().catch(note); console.log(`Nau Thar, version ${VERSION}, is at http://localhost:${port}  (${hasKey() ? 'Sarvam key found' : 'no Sarvam key: replies are scripted'})`); console.log(callState()); });
 }

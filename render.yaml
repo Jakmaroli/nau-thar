@@ -11,6 +11,10 @@ services:
     envVars:
       - key: SARVAM_API_KEY
         sync: false
+      - key: VOICE_AGENTS_KEY
+        sync: false
+      - key: VOICE_AGENT
+        sync: false
       - key: HOST
         value: 0.0.0.0
       - key: TRUST_PROXY

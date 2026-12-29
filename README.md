@@ -48,8 +48,15 @@ In the demo video, the people exercising are in free stock clips from Pexels ([s
 | Judge | Prism, `sarvam-prism` | Decides if the excuse is good, weak, repeated, not an excuse, or about pain |
 | Reply | Chat, `sarvam-105b-conversations` | Writes one short line in the language you chose |
 | Praise | Token Factory, `gemma4` | Writes Bhima's line about your numbers on "Your progress" |
+| Call | Voice Agents | A live phone call with Bhima, who talks you into one small exercise |
 | Translate | Text translation, `mayura:v1` | Puts the game's longer tips and messages in your language, in everyday speech |
 | Speak | Text to speech, `bulbul:v3` | Says it in that character's voice, and speaks all the moods in Kuch Nahi |
+
+## Call Bhima
+
+Can't get yourself to start? Tap "Call Bhima" on the first page. He picks up in your language, listens to your excuse and bargains until you agree on one small exercise. Hang up, press Start, and that is the round: the camera counts exactly what you agreed. If you say that something hurts, there is no deal, only advice to rest.
+
+The call runs on Sarvam Voice Agents and lasts up to two minutes. The sign is there only when the server has a Voice Agents key. To set it up, make an agent whose greeting is only the input variable `greeting`, allow all 11 languages, and put its key and address in `VOICE_AGENTS_KEY` and `VOICE_AGENT` (see `.env.example`). It needs Node 22.
 
 ## How to play Nau Thar
 
@@ -170,13 +177,14 @@ If you share a device, the next player sees your name and streak. Clear this sit
 | Excuses from today, and the last one from an earlier day | Sent along with a new excuse, so the character can tease you. The last 30 are kept in your browser. |
 | The game's own tips and messages | Sent through this server to Sarvam to be translated. They hold nothing about you. |
 | Kuch Nahi: score, answers and voices you add | Nowhere. |
+| A phone call with Bhima, only if you tap "Call now" | Your microphone during the call goes through this server to Sarvam Voice Agents, which records the call. The game says so before it rings. When you hang up, the words of the call go to Sarvam once more, to read which exercise you agreed on. Your name is not sent. |
 
 Without a Sarvam key nothing is sent at all. This server doesn't save or log what players say. Clearing the site's data in the browser erases everything the game remembers.
 
 ## Safety
 
 - The browser never sees the Sarvam key, and log messages never contain it or a player's words.
-- `DAILY_TALKS` and `PLAYER_TALKS` limit voice replies per day, for everyone and for one player. `DAILY_LINES` and `PLAYER_LINES` limit new voice lines for both games, and `DAILY_WORDS` the translations. A line is made once, then kept on disk. One player can also make at most 10 a minute. Other websites can't use your server's Sarvam replies through a visitor's browser.
+- `DAILY_TALKS` and `PLAYER_TALKS` limit voice replies per day, for everyone and for one player. `DAILY_LINES` and `PLAYER_LINES` limit new voice lines for both games, and `DAILY_WORDS` the translations. A line is made once, then kept on disk. One player can also make at most 10 a minute. `DAILY_CALLS` and `PLAYER_CALLS` limit phone calls with Bhima, 15 a day for everyone and 3 for one player unless you change them, and no call lasts much longer than two minutes. Other websites can't use your server's Sarvam replies through a visitor's browser.
 - The game's page is only allowed to contact this server, so nothing on it can send the camera elsewhere.
 - Only your own computer can open the game unless you set `HOST=0.0.0.0`. Do that when you host it for others, over `https`. If your host puts a proxy in front, set `TRUST_PROXY=1`, or `TRUST_PROXY=cloudflare` on Render. `render.yaml` already does this, and Render asks for the key itself, so the key is never in the code.
 - Anyone who opens a web game can read the part that runs in their browser. The key, the server and its instructions to Sarvam are not in that part.
@@ -187,7 +195,8 @@ If someone says that something hurts, the game always pauses.
 
 ## Where things are
 
-- `server/`: the small server and all Sarvam calls
+- `server/`: the small server and all Sarvam calls. `call.mjs` is the phone call and `socket.mjs` its connection to the page
+- `public/phone.js`: the page's end of the phone call
 - `public/judge.js`, `judge-floor.js`: count moves and spot mistakes
 - `public/plan.js`: turns what you tap or type into a round
 - `public/main.js`: the game itself
@@ -208,13 +217,5 @@ If someone says that something hurts, the game always pauses.
 - `public/scene.js`, `body.js`, `stage.js`: the painting, the people, and how they move
 - `public/kuch-nahi/`: the train game, with its lines and moods in `lines.js` and its surprises in `surprises.js`
 - `test/`: run with `npm test`
-
-## Not checked yet
-
-- Sarvam in every language. On the live game we have heard real answers, voices and translations mostly in Hindi. The other languages were tested mainly against a stand-in server.
-- Whether players can tell Kuch Nahi's moods apart in Bulbul's voice.
-- Playing live with a microphone, on several phones. Push-ups and squats were checked on recorded videos of real people. Every exercise was also checked on videos of simulated 3D people, and lunges worked for a real player on their own phone. Planks, burpees, arm raises and jumping jacks have not been checked on a real person.
-- Mistakes in form. The game catches most of them when your legs are in view, misses some, and doesn't check form when your legs are out of the picture.
-- The lines in `public/tongues.js`, `public/shouts.js`, `public/written.js`, `public/lines.js` and `public/kuch-nahi/lines.js`, in all ten languages. They need a read by someone who speaks each language.
 
 Body tracking is Google's MediaPipe Pose, drawing is Three.js, and the fonts are Yatra One, Laila, Mukta, Noto Sans, VT323 and Press Start 2P. All of them are included in `public/`.

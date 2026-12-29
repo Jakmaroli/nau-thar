@@ -15,6 +15,7 @@ import * as Talk from './talk.js';
 import * as Store from './store.js';
 import { openMic } from './mic.js';
 import { openEye } from './eye.js';
+import { dial } from './phone.js';
 import { drawBorder } from './border.js';
 import { frame, niche } from './niche.js';
 import { openReel } from './reel.js';
@@ -43,6 +44,7 @@ let mode = 'title', drawn = '', won = false, eye = null, mic = null, judge = nul
 let plan = PLANS.camera, stage = 0, left = 0, steady = 1, rest = 0, asking = false, wobble = 0, faults = 0;
 let haggle = null, deal = null, whole = plan; // whole: the round before any deal made it shorter
 let round = 0, tries = 0, answered = '', hurt = false;
+let phone = null, phoned = null, talkedAt = 0, dialled = 0; // phoned: the round agreed on in a call with Bhima
 let suspect = null, coachT = 0, sayT = 0, sayRow = 0, nag = 3, ready = 0, used = { cats: new Set(), today: [] };
 const move = () => plan[stage][0];
 const opening = () => mode === 'title' || mode === 'help';
@@ -71,7 +73,7 @@ function show(m) {
   document.body.dataset.page = m;
   // On camera you stand two or three metres away, so everything you need is drawn to be read from there.
   const was = far;
-  far = !!eye && !opening() && m !== 'excuse' && m !== 'card' && m !== 'keep' && m !== 'bring' && m !== 'mine';
+  far = !!eye && !opening() && m !== 'excuse' && m !== 'card' && m !== 'keep' && m !== 'bring' && m !== 'mine' && m !== 'call';
   document.body.classList.toggle('far', far);
   $('page').scrollTop = 0;
   S.beat.play = m === 'play' || m === 'coach' || m === 'excuse' || m === 'watch';
@@ -132,7 +134,7 @@ function squeeze() {
   if (mode === 'title') for (const step of ['tight', 'tighter', 'tightest']) { if (p.scrollHeight <= p.clientHeight + 1) break; p.classList.add(step); }
 }
 function paint() {
-  squeeze(); layout(); windows();
+  squeeze(); layout(); windows(); signCall();
   if (W.view.rect.height) $('art').style.setProperty('--still', `${(W.STILL / W.tall(W.view.rect, true)) * 100}%`); // the still lies exactly under the living painting
   drawBorder($('border'), W.view.rect, $('page').getBoundingClientRect());
 }
@@ -693,7 +695,7 @@ async function camera() {
   } catch (e) {
     console.warn(e);
     if (mine !== tries) return;
-    eye = null;
+    eye = phoned = null;
     show('title');
     note([e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it in your browser, then try again.' : e.name === 'NotFoundError' ? 'No camera was found. Connect one, then try again.' : 'The camera did not start. Close other apps that use it, then try again.'], true);
     return;
@@ -832,6 +834,7 @@ $('tongue').onchange = (e) => {
 $('levels').innerHTML = Object.keys(Plan.LEVELS).map((n) => `<button data-level="${n}">${n}</button>`).join('');
 // The round asked for by the first page: typed words win while the typing box is open.
 function chosen() {
+  if (phoned) return phoned;
   const each = Plan.eachAt(level);
   if ($('seated').checked) return PLANS.seated.map(([m, n]) => [m, m === 'reach' ? n : Math.round(n * Plan.LEVELS[level])]);
   const { asks } = typing ? Plan.read($('wish').value) : { asks: [] };
@@ -886,7 +889,7 @@ function tell(text) {
   hint = setTimeout(() => { hint = 0; $('ph').classList.remove('tell'); wishSay(); }, 2600);
 }
 function start() {
-  if (!$('seated').checked) {
+  if (!phoned && !$('seated').checked) {
     if (typing && !Plan.read($('wish').value).asks.length) { tell('Type an exercise first'); return $('wish').focus(); }
     if (!typing && !daring && !picked.length) return tell('Tap at least one exercise');
   }
@@ -940,6 +943,56 @@ $('got').onclick = () => {
   show('title');
   $('tips').focus();
 };
+
+/* ---------- a phone call with Bhima ---------- */
+// Up to two minutes, in the player's language. What you agree on becomes the round, and the camera counts it.
+const buttons = (go, no) => { $('lgo').hidden = !go; $('lgo').textContent = go; $('lno').textContent = no; };
+function callPage() {
+  phoned = null;
+  $('ls').textContent = t('Sarvam hears this call and records it. Please say nothing private.');
+  $('lc').textContent = $('ly').textContent = $('lt').textContent = '';
+  buttons(t('Call now'), t('Back'));
+  $('lgo').onclick = ring; $('lno').onclick = hangUpHome;
+  show('call');
+}
+function hangUpHome() { dialled++; phone?.drop(); phone = null; home(); }
+async function ring() {
+  const mine = ++dialled, here = () => mine === dialled;
+  S.hush();
+  $('ls').textContent = t('Ringing…');
+  buttons('', t('Hang up'));
+  try {
+    const got = await dial(lang, {
+      up() { if (!here()) return; talkedAt = performance.now(); $('ls').textContent = t('Bhima is on the line. Speak, he can hear you.'); clock(); },
+      line({ who, said }) { if (!here()) return; if (who === 'you') $('ly').textContent = `${t('You')}: ${said}`; else { $('lc').textContent = said; $('ly').textContent = ''; } $('page').scrollTop = 0; },
+      over(how) { if (here()) hungUp(how); },
+    });
+    if (!here()) return got.drop();
+    if (mode === 'call' && !$('lgo').hidden) return; // it was over before it began
+    phone = got;
+    $('lno').onclick = () => { talkedAt = 0; $('lt').textContent = ''; $('ls').textContent = `${t('Thinking')}…`; $('lno').textContent = t('Back'); $('lno').onclick = hangUpHome; phone.hangUp(); };
+  } catch (e) {
+    console.warn(e);
+    if (here()) hungUp({ blocked: e.name === 'NotAllowedError' });
+  }
+}
+function clock() {
+  if (!talkedAt || mode !== 'call') return;
+  $('lt').textContent = t('{n} seconds left', { n: Math.max(0, Math.ceil(120 - (performance.now() - talkedAt) / 1000)) });
+  setTimeout(clock, 500);
+}
+function hungUp({ deal, hurt: sore, limit, blocked, failed }) {
+  phone = null; talkedAt = 0;
+  $('lt').textContent = '';
+  const plan = deal && Plan.only(deal.move, deal.count, Plan.eachAt(level)), told = "You said something hurts, so everyone is standing down. Sit, breathe and drink some water. If it's bad or doesn't pass, get medical help.";
+  if (sore) { $('lc').textContent = $('ly').textContent = ''; Store.last({ sore: true, deal: null }); }
+  // health advice stays readable in English too
+  $('ls').textContent = plan ? t('You agreed on {list}.', { list: Plan.total(plan, sums) }) : sore ? (t(told) === told ? told : `${t(told)} ${told}`) : t(limit ? 'Bhima has had enough calls for today. Come back tomorrow.' : blocked ? 'The microphone is blocked. Allow it in your browser, then try again.' : failed ? "The call didn't work. Try again later." : 'Bhima is waiting for you.');
+  buttons(plan ? t('Start') : '', t('First page'));
+  $('lno').onclick = hangUpHome;
+  $('lgo').onclick = () => { $('seated').checked = false; phoned = plan; start(); };
+}
+$('dial').onclick = callPage;
 
 /* ---------- watch a round ---------- */
 // For someone who wants to see the game without standing up. No camera, no microphone, and it never counts as a day.
@@ -1013,10 +1066,19 @@ function openKuch() {
   $('side').hidden = false;
   f.onload = () => f.contentWindow?.focus();
 }
+// Where the painting is small and the words are long, the sign to call Bhima is only a telephone.
+function signCall() {
+  const e = $('dial');
+  e.classList.remove('small');
+  e.setAttribute('aria-label', t('Call Bhima'));
+  if (!e.hidden) e.classList.toggle('small', W.view.rect.height < 200 && e.offsetWidth > W.view.rect.width * 0.4);
+}
 // The train itself is the button, with a small sign under it.
 function signTrain() {
   const tips = $('tips'), judges = $('judges'), first = mode === 'title', p = W.view.rect, m = tips.parentElement.getBoundingClientRect();
   if (tips.hidden === first) tips.hidden = judges.hidden = !first;
+  const call = $('dial');
+  if (call.hidden === (first && Talk.calls)) { call.hidden = !(first && Talk.calls); signCall(); }
   if (first) {
     tips.style.transform = `translate(${p.left - m.left + 10}px,${p.top - m.top + 10}px)`;
     // a long sign takes two lines on a small phone, or hangs under the other one when even that is too tight
@@ -1024,6 +1086,8 @@ function signTrain() {
     judges.style.maxWidth = `${under ? p.width - 20 : beside}px`;
     judges.style.transform = `translate(${under ? p.left - m.left + 10 : p.right - m.left - 10 - judges.offsetWidth}px,${p.top - m.top + (under ? 16 + tips.offsetHeight : 10)}px)`;
   }
+  // Bhima stands at the bottom, and so does the sign to call him
+  if (!$('dial').hidden) $('dial').style.transform = `translate(${p.left - m.left + 10}px,${p.bottom - m.top - 10 - $('dial').offsetHeight}px)`;
   const b = first && W.trainBox(), e = $('kuch');
   if (e.hidden !== !b) e.hidden = !b;
   if (!b) { e.at = null; return; }
@@ -1081,9 +1145,9 @@ addEventListener('resize', paint);
 new ResizeObserver(paint).observe($('page'));
 addEventListener('pagehide', closeDevices);
 addEventListener('pageshow', (e) => { if (e.persisted) leave(); }); // back to a page the browser had put to sleep
-function home() { pots($('pots')); $('steps').hidden = Store.played(); st.close = false; W.setRows(5); steady = 1; $('say').hidden = true; sayT = 0; show('title'); if (brought) bringPage(); }
+function home() { phoned = null; pots($('pots')); $('steps').hidden = Store.played(); st.close = false; W.setRows(5); steady = 1; $('say').hidden = true; sayT = 0; show('title'); if (brought) bringPage(); }
 
-Talk.check().then((on) => { if (on) note((privacy = [CAMERA, 'Sarvam hears your mic while you play.', ...CARE])); });
+Talk.check().then((on) => { signTrain(); if (on) note((privacy = [CAMERA, 'Sarvam hears your mic while you play.', ...CARE])); });
 home();
 fromLink();
 paint();
