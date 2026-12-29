@@ -7,7 +7,7 @@ import { ANSWERERS, CAST, EXCUSES, REST, isPain, judgeExcuse } from './lines.js'
 import { CODES, TONGUES } from './tongues.js';
 import * as Words from './words.js';
 import { t } from './words.js';
-import { measure, Hands, Squat, Raise, Reach } from './judge.js';
+import { measure, Hands, Squat, Raise, Jack, Reach } from './judge.js';
 import { measureFloor, Lunge, Pushup, Plank, Burpee } from './judge-floor.js';
 import * as Plan from './plan.js';
 import * as S from './sound.js';
@@ -29,7 +29,7 @@ import { ART, toFile, victoryPicture } from './picture.js';
 const $ = (id) => document.getElementById(id);
 const pick = (n) => (Math.random() * n) | 0;
 const st = W.s;
-const JUDGES = { squat: Squat, raise: Raise, reach: Reach, lunge: Lunge, pushup: Pushup, plank: Plank, burpee: Burpee };
+const JUDGES = { squat: Squat, raise: Raise, jack: Jack, reach: Reach, lunge: Lunge, pushup: Pushup, plank: Plank, burpee: Burpee };
 const PLANS = {
   camera: [['squat', 5], ['lunge', 6], ['raise', 6], ['pushup', 4], ['reach', 1]],
   seated: [['raise', 6], ['raise', 6], ['raise', 7], ['raise', 8], ['reach', 1]],
@@ -713,7 +713,7 @@ function lostCamera() {
   leave();
   note(['The camera stopped. Check that nothing else is using it, then start again.'], true);
 }
-const swing = (a) => { const arms = move() === 'raise' || move() === 'reach'; st.bend = arms ? 0 : a; st.lift = arms ? a : 0; };
+const swing = (a) => { const arms = ['raise', 'jack', 'reach'].includes(move()); st.bend = arms ? 0 : a; st.lift = arms ? a : 0; };
 const hands = new Hands();
 function onPoints(img, world, aspect) {
   const m = measureFloor(measure(img, world, aspect), img, world), now = performance.now() / 1000, raised = m.arms && Math.min(...hands.read(m)) > 1.5;
@@ -798,8 +798,8 @@ function place() {
 }
 
 /* ---------- the first page ---------- */
-const KINDS = ['squat', 'lunge', 'pushup', 'plank', 'raise', 'burpee'], MOST = 4, saved = Store.choice(), list = (x) => (Array.isArray(x) ? x : []);
-let picked = list(saved.picked).filter((m) => KINDS.includes(m)).slice(0, MOST), level = Object.hasOwn(Plan.LEVELS, saved.level) ? saved.level : 'Easy', typing = saved.typing === true, hint = 0;
+const KINDS = ['squat', 'lunge', 'pushup', 'plank', 'raise', 'jack', 'burpee'], MOST = 4, saved = Store.choice(), list = (x) => (Array.isArray(x) ? x : []);
+let picked = list(saved.picked).filter((m) => KINDS.includes(m)).slice(0, MOST), level = Object.hasOwn(Plan.LEVELS, saved.level) ? saved.level : 'Easy', typing = saved.typing === true, hint = 0, daring = false;
 if (!saved.picked) picked = ['squat', 'pushup'];
 const player = () => $('name').value.trim();
 const CHECK = '<svg class="check" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1f5a45" stroke="#fdf3da" stroke-width="2.6"/><path d="M8.5 15.5l4.6 4.6 8.6-9.4" fill="none" stroke="#fdf3da" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';

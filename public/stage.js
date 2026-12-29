@@ -263,7 +263,7 @@ const stool = new T.Group();
 }
 function drawCoach(h) {
   const u = still ? 0.45 : (t * 0.33) % 1, e = u < 0.38 ? u / 0.38 : u < 0.58 ? 1 : u < 0.92 ? 1 - (u - 0.58) / 0.34 : 0, w = coach.at ?? e * e * (3 - 2 * e);
-  const move = coach.move === 'sit' ? SIT : MOVES[coach.move], front = coach.kind === 'caving' || ['raise', 'reach'].includes(coach.move), low = move.wide, big = coach.move === 'burpee' || coach.move === 'lunge';
+  const move = coach.move === 'sit' ? SIT : MOVES[coach.move], front = coach.kind === 'caving' || ['raise', 'jack', 'reach'].includes(coach.move), low = move.wide, big = coach.move === 'burpee' || coach.move === 'lunge';
   coach.rects.forEach((r, n) => {
     const wrong = coach.kind && n === 0, i = wrong || coach.friend ? 0 : 1;
     C.m.forEach((m, j) => (m.G.visible = j === i));
