@@ -57,6 +57,9 @@ function pour(age) {
   }
   rain.instanceMatrix.needsUpdate = true;
 }
+// The whole tower bounces for joy, all together, so nobody loses their footing.
+const bounce = () => (still || broke < 0.9 || broke > 7 ? 0 : 0.34 * Math.sin(((broke - 0.9) / 0.62) * PI) ** 2);
+
 const C = A.coach;
 C.S = new T.Scene();
 C.m = [[C.bad, C.c], [C.good, C.c2]].map(([m, col], i) => {
@@ -167,7 +170,7 @@ function movePerson(p, d, drop, amp, f) {
     return I;
   }
   // the first two shapes are half bent and fully bent
-  const b = p.k ? Math.min(1, s.bend * 0.7 + (s.wob * 0.4 * (1 + Math.sin(alive * 9 + p.i * 2))) / 2) : s.bend;
+  const b = broke >= 0 ? bounce() : p.k ? Math.min(1, s.bend * 0.7 + (s.wob * 0.4 * (1 + Math.sin(alive * 9 + p.i * 2))) / 2) : s.bend;
   if (b <= 0.5) I[0] = b * 2;
   else { I[0] = 2 - b * 2; I[1] = b * 2 - 1; }
   return I;
@@ -197,7 +200,7 @@ export function tick(d) {
   const amp = still ? 0 : 0.003 + s.wob * s.wob * 0.02, f = 1.7 + s.wob * 2.6;
   for (const p of A.people) {
     if (!p.on) { p.m.forEach((q) => (q.visible = false)); continue; }
-    const I = movePerson(p, d, DIP * s.bend, amp, f), m = p.m[0];
+    const I = movePerson(p, d, DIP * (broke >= 0 ? bounce() : s.bend), amp, f), m = p.m[0];
     p.m.forEach((o) => {
       o.visible = p.t >= 0;
       if (o !== m) { o.position.copy(m.position); o.rotation.copy(m.rotation); }
