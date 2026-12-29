@@ -213,7 +213,7 @@ If someone says that something hurts, the game always pauses.
 
 - Sarvam in every language. On the live game we have heard real answers, voices and translations mostly in Hindi. The other languages were tested mainly against a stand-in server.
 - Whether players can tell Kuch Nahi's moods apart in Bulbul's voice.
-- Playing live with a microphone, on several phones. Push-ups and squats were checked on recorded videos of real people. Every exercise was also checked on videos of simulated 3D people, and lunges worked for a real player on their own phone. Planks, burpees and arm raises have not been checked on a real person.
+- Playing live with a microphone, on several phones. Push-ups and squats were checked on recorded videos of real people. Every exercise was also checked on videos of simulated 3D people, and lunges worked for a real player on their own phone. Planks, burpees, arm raises and jumping jacks have not been checked on a real person.
 - Mistakes in form. The game catches most of them when your legs are in view, misses some, and doesn't check form when your legs are out of the picture.
 - The lines in `public/tongues.js`, `public/shouts.js`, `public/written.js`, `public/lines.js` and `public/kuch-nahi/lines.js`, in all ten languages. They need a read by someone who speaks each language.
 
