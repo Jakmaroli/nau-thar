@@ -24,12 +24,13 @@ export const depth = (t) => {
 let film = null;
 // Fetched whole, because jumping inside a film needs all of it, and the server sends files in one piece.
 const fetched = () => (film ??= fetch('round.mp4', { signal: AbortSignal.timeout?.(15000) }).then((r) => { if (!r.ok) throw new Error('The film did not load'); return r.blob(); }).then((b) => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))).catch((e) => { film = null; throw e; }));
-export async function openReel(video) {
-  const src = await fetched();
-  if (video.src !== src) video.src = src;
-  const reel = new Reel(video);
-  reel.go(0);
-  await video.play();
+// box holds the same film twice. While one plays, the other already waits at the next place, so a jump never stops the picture.
+export async function openReel(box) {
+  const src = await fetched(), both = [...box.children];
+  for (const v of both) if (v.src !== src) v.src = src;
+  const reel = new Reel(...both);
+  reel.v.currentTime = PARTS[0].at;
+  await reel.v.play();
   return reel;
 }
 
