@@ -328,6 +328,7 @@ server.maxConnections = 2000;
 
 // A phone call with Bhima, over a WebSocket. Up: the microphone. Down: his voice, and the words of the call.
 let phones = 0;
+const talks = new Set(); // the calls going on now
 server.on('upgrade', (req, socket) => {
   socket.on('error', () => {});
   const no = (code) => socket.end(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`);
@@ -346,7 +347,7 @@ server.on('upgrade', (req, socket) => {
     close() { phone?.close(); },
   });
   if (!page) return;
-  const end = (what) => { page.send(JSON.stringify({ over: what })); page.close(); };
+  const end = (what) => { talks.delete(phone); page.send(JSON.stringify({ over: what })); page.close(); };
   const d = today(), p = player(req);
   if (d.calls >= setting('DAILY_CALLS', 15) || p.calls >= setting('PLAYER_CALLS', 3)) return end({ limit: true });
   if (phones >= 4 || p.calling || ++p.rings > 12) return end({ failed: true });
@@ -359,7 +360,7 @@ server.on('upgrade', (req, socket) => {
       phones--; p.calling = false;
       // a call that never got through costs nothing
       if (!connected) { d.calls--; p.calls--; remember(); return end({ failed: true }); }
-      if (!page.open) return;
+      if (!page.open) return talks.delete(phone);
       const said = lines.filter((l) => l.who === 'you');
       if (said.some((l) => isPain(l.said))) return end({ hurt: true });
       let deal = null;
@@ -367,10 +368,21 @@ server.on('upgrade', (req, socket) => {
       end({ deal });
     },
   });
+  talks.add(phone);
 });
+// Render stops the old server a minute after every push. A call that is still going gets time to finish, and then a proper end
+// with what was agreed, instead of a dead line. Render waits 30 seconds, so this is done before that.
+export async function finish(patience = 18_000, last = 28_000) {
+  const start = Date.now(), quiet = async (until) => { while (talks.size && Date.now() - start < until) await new Promise((r) => setTimeout(r, 100)); };
+  server.close();
+  await quiet(patience);
+  for (const phone of talks) phone.close('the game is restarting');
+  await quiet(last);
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Only this computer can reach it, unless HOST=0.0.0.0 opens it to the network
   const port = Number(process.env.PORT || 5173), host = process.env.HOST || '127.0.0.1';
   server.listen(port, host, () => { warm().catch(note); console.log(`Nau Thar, version ${VERSION}, is at http://localhost:${port}  (${hasKey() ? 'Sarvam key found' : 'no Sarvam key: replies are scripted'})`); console.log(callState()); });
+  process.once('SIGTERM', () => finish().finally(() => setTimeout(() => process.exit(0), 300)));
 }
