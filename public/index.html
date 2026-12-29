@@ -6,6 +6,7 @@
 <link rel="modulepreload" href="main.js">
 <link rel="modulepreload" href="street.js">
 <link rel="modulepreload" href="moves.js">
+<link rel="modulepreload" href="progress.js">
 <link rel="modulepreload" href="bargain.js">
 <link rel="modulepreload" href="tongues.js">
 <link rel="modulepreload" href="lines.js">
@@ -149,7 +150,7 @@
 <div class="slot"></div>
 <div class="row"><button id="again" class="go">Play again</button><button id="picture">Your picture</button></div>
 <div class="row"><button id="rest">Play Kuch Nahi</button><button id="other">First page</button></div>
-<div class="row links"><button id="promise" class="plain">I promise to come tomorrow</button><button id="keep" class="plain">Save my streak</button></div>
+<div class="row links"><button id="promise" class="plain">I promise to come tomorrow</button><button id="mine" class="plain">Your progress</button><button id="keep" class="plain">Save my streak</button></div>
 </section>
 
 <section data-mode="card" hidden>
@@ -159,6 +160,16 @@
 <div class="row"><button id="share" class="go">Share</button><button id="save">Save</button></div>
 <p class="small" id="press">Or hold the picture to save it.</p>
 <button id="done" class="plain">Back</button>
+</section>
+
+<section data-mode="mine" hidden>
+<h2>Your progress</h2>
+<div id="told"><div aria-live="polite"><p id="ml"></p><p class="small" id="mg"></p></div><button id="hear" class="plain" aria-label="Hear Bhima again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor"/><path d="M16 8.5q3 3.5 0 7M18.5 5.5q6 6.500 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+<div id="pots3" class="pots"></div>
+<dl id="facts"><div><dd id="f1"></dd><dt>Days in a row</dt></div><div><dd id="f2"></dd><dt>Days in all</dt></div><div><dd id="f3"></dd><dt>Most in one day</dt></div></dl>
+<div id="sums" role="list" aria-label="What you have done so far"></div>
+<p class="small" id="mfrom">Bhima's words come from Sarvam. It gets these numbers, never your name.</p>
+<div class="row"><button id="mback" class="go">Back</button><button id="keep2">Save my streak</button></div>
 </section>
 
 <section data-mode="keep" hidden>

@@ -23,6 +23,7 @@ import { greeting } from './remember.js';
 import { callsFriend } from './friend.js';
 import { asksLeft } from './left.js';
 import { pack, unpack } from './streak.js';
+import { facts, plain, written } from './progress.js';
 import { ART, toFile, victoryPicture } from './picture.js';
 
 const $ = (id) => document.getElementById(id);
@@ -70,7 +71,7 @@ function show(m) {
   document.body.dataset.page = m;
   // On camera you stand two or three metres away, so everything you need is drawn to be read from there.
   const was = far;
-  far = !!eye && !opening() && m !== 'excuse' && m !== 'card' && m !== 'keep' && m !== 'bring';
+  far = !!eye && !opening() && m !== 'excuse' && m !== 'card' && m !== 'keep' && m !== 'bring' && m !== 'mine';
   document.body.classList.toggle('far', far);
   $('page').scrollTop = 0;
   S.beat.play = m === 'play' || m === 'coach' || m === 'excuse' || m === 'watch';
@@ -179,11 +180,11 @@ const POT = (broken, today) => {
 function pots(el) {
   const n = Store.streak(), now = new Date();
   const weekday = new Intl.DateTimeFormat(Words.now === 'en' ? 'en-IN' : TONGUES[Words.now].code.replace('od', 'or'), { weekday: 'short' });
-  el.classList.toggle('has', n > 0);
+  el.classList.toggle('has', Store.played());
   el.innerHTML = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i, 12);
     return `<span>${POT(Store.done(d), i === 6)}${i === 6 ? t('Today') : weekday.format(d)}</span>`;
-  }).join('') + `<p>${Words.now !== 'en' ? `${t('Day {n}', { n: Store.dayNumber() })}. ${Store.done() ? '' : t("Break today's pot to keep going.")}` : n ? `${n} ${n === 1 ? 'day' : 'days'} in a row.${Store.done() ? '' : " Break today's pot to keep going."}` : "Break today's pot to start a streak."}</p>${el.id === 'pots' && n ? `<button id="keep1" class="plain">${t('Save my streak')}</button>` : ''}`;
+  }).join('') + `<p>${Words.now !== 'en' ? `${t('Day {n}', { n: Store.dayNumber() })}. ${Store.done() ? '' : t("Break today's pot to keep going.")}` : n ? `${n} ${n === 1 ? 'day' : 'days'} in a row.${Store.done() ? '' : " Break today's pot to keep going."}` : "Break today's pot to start a streak."}</p>${el.id === 'pots' && Store.played() ? `<button id="mine1" class="plain">${t('Your progress')}</button>` : ''}`;
 }
 
 /* ---------- voices ---------- */
@@ -355,7 +356,7 @@ function end(result) {
   vow();
   shot = file = null; cooled = false;
   $('picture').hidden = $('rest').hidden = !won;
-  $('keep').hidden = !Store.streak();
+  $('keep').hidden = !Store.streak(); $('mine').hidden = !Store.played();
   $('again').textContent = !won ? t('Build it again') : after === plan ? t('Play again') : english ? `Next: ${names}` : `${t('Start')}: ${names}`;
   pots($('pots2'));
   show('end');
@@ -446,6 +447,45 @@ const toEnd = () => { ended = performance.now() / 1000 - 10; up = 0; show('end')
 $('done').onclick = toEnd;
 $('rest').onclick = () => { leave(); openKuch(); };
 
+/* ---------- your progress ---------- */
+// Your numbers come from the diary on this device. Bhima says one sentence about them: a fresh one from Sarvam when there is a key.
+let mineFrom = 'title', told = {};
+function minePage() {
+  S.wake();
+  mineFrom = mode;
+  if (mode === 'end') { cooled = true; sayT = 0; $('say').hidden = true; }
+  S.hush();
+  const f = facts(Store.diary());
+  $('f1').textContent = f.streak; $('f2').textContent = f.days; $('f3').textContent = f.best;
+  $('sums').innerHTML = KINDS.filter((m) => f.sums[m] > 0).map((m) => `<div role="listitem"><img src="figures/${m}.png" alt=""><b>${f.sums[m]}${m === 'plank' ? ' s' : ''}</b><span>${t(MOVES[m].name)}</span></div>`).join('');
+  pots($('pots3'));
+  $('keep2').hidden = !f.streak;
+  $('mfrom').hidden = !Talk.live;
+  show('mine');
+  tellMine(f);
+}
+async function tellMine(f) {
+  const key = JSON.stringify([plain(f), lang]);
+  if (told.key !== key) {
+    const mine = (told = { key, line: null });
+    $('ml').textContent = Talk.live ? '…' : ''; $('mg').textContent = ''; $('hear').disabled = true;
+    const got = await Talk.progress(plain(f), lang);
+    mine.line = got?.line || written(f, lang); mine.url = got?.url;
+    if (told !== mine) return;
+  }
+  if (!told.line) return;
+  $('ml').textContent = told.line.say; $('mg').textContent = told.line.en; $('hear').disabled = false;
+  if (mode === 'mine') sayMine();
+}
+function sayMine() {
+  const { line, url } = told, local = () => S.browserVoice(line, line.lang, CAST.bhima.pitch);
+  S.hush();
+  if (url) S.play(url, local); else local();
+}
+$('hear').onclick = sayMine;
+$('mine').onclick = minePage;
+$('mback').onclick = () => { S.hush(); mineFrom === 'end' ? toEnd() : home(); };
+
 /* ---------- save my streak ---------- */
 // The link holds the days themselves (streak.js). Nothing goes to the server, and nothing is added from a link until the player says so.
 let keepFrom = 'title', brought = null;
@@ -464,11 +504,12 @@ async function copyLink() {
   $('copy').textContent = t('Copied!');
 }
 $('keep').onclick = keepPage;
-$('pots').onclick = (e) => { if (e.target.id === 'keep1') keepPage(); };
+$('keep2').onclick = () => { S.hush(); keepPage(); };
+$('pots').onclick = (e) => { if (e.target.id === 'mine1') minePage(); };
 $('link').onclick = () => $('link').select();
 $('copy').onclick = copyLink;
 $('send').onclick = () => navigator.share({ url: $('link').value }).catch((e) => { if (e.name !== 'AbortError') copyLink(); });
-$('kept').onclick = () => (keepFrom === 'end' ? toEnd() : home());
+$('kept').onclick = () => (keepFrom === 'mine' ? show('mine') : keepFrom === 'end' ? toEnd() : home());
 // Someone opened such a link. The address is cleaned at once, so a reload doesn't ask again.
 function fromLink() {
   const code = location.hash.match(/^#streak=(.*)$/)?.[1];
@@ -1024,7 +1065,7 @@ addEventListener('resize', paint);
 new ResizeObserver(paint).observe($('page'));
 addEventListener('pagehide', closeDevices);
 addEventListener('pageshow', (e) => { if (e.persisted) leave(); }); // back to a page the browser had put to sleep
-function home() { pots($('pots')); $('steps').hidden = Store.streak() > 0; st.close = false; W.setRows(5); steady = 1; $('say').hidden = true; sayT = 0; show('title'); if (brought) bringPage(); }
+function home() { pots($('pots')); $('steps').hidden = Store.played(); st.close = false; W.setRows(5); steady = 1; $('say').hidden = true; sayT = 0; show('title'); if (brought) bringPage(); }
 
 Talk.check().then((on) => { if (on) note((privacy = [CAMERA, 'Sarvam hears your mic while you play.', ...CARE])); });
 home();
