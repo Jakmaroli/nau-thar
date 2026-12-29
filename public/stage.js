@@ -153,14 +153,23 @@ function movePerson(p, d, drop, amp, f) {
 }
 
 let lw = 0, lh = 0;
+// A slow computer gets a slightly softer painting instead of a jerky one. pace: how long pictures take lately, in seconds.
+const SHARP = [1.6, 1, 0.8];
+let sharp = 0, pace = 1 / 60, slow = 0;
+function keepUp(d) {
+  pace = ease(pace, d, 1, d);
+  slow = pace > 1 / 40 ? slow + d : 0;
+  if (slow > 2 && sharp < SHARP.length - 1) { sharp = SHARP.findIndex((x, i) => i > sharp && x < (devicePixelRatio || 1)); if (sharp < 0) sharp = SHARP.length - 1; slow = 0; pace = 1 / 60; lw = 0; }
+}
 export function tick(d) {
   t += d;
+  keepUp(d);
   if (!s.hold) alive += d;
   s.joy = Math.max(0, s.joy - d);
   const w = innerWidth, h = innerHeight;
   if (w !== lw || h !== lh) {
     lw = w; lh = h;
-    gl.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+    gl.setPixelRatio(Math.min(devicePixelRatio || 1, SHARP[sharp]));
     gl.setSize(w, h, false);
   }
   if (fell) fell += d;
