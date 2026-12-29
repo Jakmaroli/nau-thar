@@ -32,6 +32,9 @@ export function log(move, today = dayKey()) {
   for (const k of Object.keys(all).sort().slice(0, -60)) delete all[k];
   save();
 }
+// Days with any exercise on them, for "Your progress".
+export const diary = () => ({ days: days(), log: data.log || {} });
+export const played = () => data.days.length > 0 || Object.keys(data.log || {}).length > 0;
 export const didToday = () => data.log?.[dayKey()] || {};
 export const wish = (text) => { if (text !== undefined) { data.wish = text.slice(0, 120); save(); } return data.wish || ''; };
 // Your name, and what you tapped on the first page.
