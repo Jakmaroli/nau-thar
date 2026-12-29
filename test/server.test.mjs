@@ -214,7 +214,13 @@ test('other websites cannot spend credits', async () => {
 test('broken requests are refused before Sarvam is called', async () => {
   calls = [];
   for (const b of ['', 'null', '[]', '5', '{"wav":5}', '{"wav":"aGVsbG8="}', '{"text":{"a":1}}', '{bad my knee', '{"text":"  "}']) assert.equal((await post(b)).status, 400, b);
-  assert.equal((await post('{"text":"' + 'a'.repeat(800_000) + '"}')).status, 413);
+  // The server refuses a huge body by its stated size, before reading it. Only the size is sent: really uploading it
+  // can reset the connection while it is still going out, which failed this test now and then.
+  const huge = await new Promise((ok, no) => {
+    const r = request({ port: server.address().port, path: '/api/talk', method: 'POST', agent: false, headers: { 'content-length': 800_011 } }, (res) => { res.resume(); ok(res.statusCode); r.destroy(); });
+    r.on('error', no).flushHeaders();
+  });
+  assert.equal(huge, 413);
   assert.equal((await fetch(base + '/api/talk')).status, 405);
   assert.equal((await fetch(base + '/', { method: 'DELETE' })).status, 405);
   assert.equal(calls.length, 0);
