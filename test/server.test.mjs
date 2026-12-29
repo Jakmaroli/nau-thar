@@ -137,7 +137,10 @@ async function voiceAgent(says) {
       message(data) {
         const m = JSON.parse(data), send = (o) => line.send(JSON.stringify(o));
         got.push(m);
-        if (m.type !== 'client.action.interaction_start') return;
+        // like the real one: only silence until it hears the microphone
+        if (m.type === 'client.action.interaction_start') send({ type: 'server.media.audio_chunk', audio_base64: Buffer.alloc(8).toString('base64') });
+        if (m.type !== 'client.media.audio_chunk' || line.up) return;
+        line.up = true;
         send({ type: 'server.action.interaction_connected' });
         send({ type: 'server.system.ping', event_id: 'p1' });
         send({ type: 'server.media.audio_chunk', audio_base64: Buffer.from([1, 0, 2, 0]).toString('base64') });
@@ -152,11 +155,13 @@ const phoneCall = (query, headers = {}) => new Promise((done) => {
   // Node's own WebSocket can name the page it comes from only here
   const ws = new WebSocket(`${base.replace('http', 'ws')}/api/call?lang=${query}`, { headers: { origin: base, ...headers } }), all = [];
   ws.binaryType = 'arraybuffer';
+  let mic;
+  ws.onopen = () => { mic = setTimeout(() => ws.send(new Uint8Array([5, 0, 6, 0])), 150); };
   ws.onmessage = ({ data }) => {
     if (typeof data !== 'string') return all.push(new Uint8Array(data).length);
     const m = JSON.parse(data);
     all.push(m);
-    if (m.said) { ws.send(new Uint8Array([5, 0, 6, 0])); setTimeout(() => ws.send('bye'), 80); }
+    if (m.who === 'you') { ws.send(new Uint8Array([5, 0, 6, 0])); setTimeout(() => ws.send('bye'), 80); }
   };
   ws.onclose = () => done(all);
   ws.onerror = () => done(all);
@@ -177,10 +182,9 @@ test('a phone call with Bhima: the key stays here, the deal comes back, and ther
     process.env.VOICE_AGENT = 'org/space/app';
     assert.equal((await (await fetch(base + '/api/health')).json()).call, true);
     deal = { exercise: 'squat', count: 80 };
-    const all = await phoneCall('ta');
-    assert.deepEqual(all, [{ on: true }, 4, { who: 'you', said: 'எட்டு ஸ்குவாட்' }, { over: { deal: { move: 'squat', count: 15 } } }]);
+    const all = await phoneCall('ta'), [first, start] = agent.got;
+    assert.deepEqual(all, [8, { on: true }, { who: 'bhima', said: start.agent_variables.greeting }, 4, { who: 'you', said: 'எட்டு ஸ்குவாட்' }, { over: { deal: { move: 'squat', count: 15 } } }]);
     assert.ok(!JSON.stringify(all).includes('voice-key'));
-    const [first, start] = agent.got;
     assert.equal(first.url, '/orgs/org/workspaces/space/apps/app/url?interaction_type=call');
     assert.equal(first.key, 'voice-key');
     assert.equal(start.initial_language_name, 'Tamil');

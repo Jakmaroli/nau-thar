@@ -78,40 +78,87 @@ export function wav(pcm) {
 }
 // write(wav): turns sound into words, used only if the words don't come with the call.
 // page: { text(object), sound(bytes), over(why, lines, connected) }. Gives { hear(bytes), close() }. lines: what was said, kept only until the call ends.
-export function ring({ lang, who }, page) {
-  const greeting = GREETING[lang];
-  let ws = null, over = false, on = false;
-  const lines = [];
-  const now = () => Date.now() / 1000, tell = (type, more) => { if (ws?.readyState === 1) ws.send(JSON.stringify({ type, origin: 'client', timestamp: now(), ...more })); };
-  const stop = (why) => { if (over) return; over = true; clearTimeout(timer); clearTimeout(slow); tell('client.action.interaction_end'); try { ws?.close(); } catch {} page.over(why, lines, on); };
-  const timer = setTimeout(() => stop('time'), LONGEST * 1000);
-  // nobody should listen to it ringing for long
-  const slow = setTimeout(() => { if (!on) { console.error('Call Bhima: the agent did not pick up in 20 seconds.'); stop('failed'); } }, 20_000);
-  address(who).then((url) => {
+export function ring({ lang, who, write }, page) {
+  const greeting = GREETING[lang], lines = [], got = {}, began = Date.now();
+  let ws = null, over = false, on = false, tries = 0, slow = 0, loud = 0, heard = 0;
+  const tell = (type, more) => { if (ws?.readyState === 1) ws.send(JSON.stringify({ type, origin: 'client', timestamp: Date.now() / 1000, ...more })); };
+  // What came from Sarvam, by kind and number only, never the words. Enough to see why a call failed.
+  const log = (why) => console.log(`Call Bhima: ${why} after ${Math.round((Date.now() - began) / 1000)} s, ${on ? 'he picked up' : 'he never picked up'}, try ${tries}. From Sarvam: ${Object.entries(got).map(([k, n]) => `${k} ${n}`).join(', ') || 'nothing'}, blocks with sound ${loud}.`);
+  const stop = (why) => {
     if (over) return;
-    ws = new WebSocket(url);
-    ws.onopen = () => (over ? ws.close() : tell('client.action.interaction_start', { agent_variables: { greeting }, initial_language_name: TONGUES[lang].name, initial_bot_message: greeting }));
-    ws.onerror = () => { if (!over) console.error('Call Bhima: the connection for the call failed.'); stop('failed'); };
-    ws.onclose = () => stop('ended');
-    ws.onmessage = (e) => {
+    over = true;
+    clearTimeout(timer); clearTimeout(slow); clearInterval(hiss);
+    log(why);
+    tell('client.action.interaction_end');
+    try { ws?.close(); } catch {}
+    for (const from in turns) words(from, turns[from].take(), 0);
+    // the last sentence is often the deal, so wait for its words, but not for long
+    Promise.race([Promise.all(writing), new Promise((r) => setTimeout(r, 7000))]).then(() => page.over(why, lines.sort((a, b) => a.at - b.at).map(({ who: w, said }) => ({ who: w, said })), on));
+  };
+  // The microphone has to go out from the first moment: Bhima picks up only once he gets sound. Silence fills any gap in it.
+  const listen = (pcm) => tell('client.media.audio_chunk', { audio_base64: pcm.toString('base64'), format: 'audio/wav', sample_rate: 16000 });
+  const hiss = setInterval(() => { if (Date.now() - heard > 300) listen(Buffer.alloc(3200)); }, 100);
+  const timer = setTimeout(() => stop('time was up'), LONGEST * 1000);
+  const pickUp = () => { if (on) return; on = true; clearTimeout(slow); page.text({ on }); spoken('bhima', greeting); }; // his greeting comes as sound only
+  const spoken = (from, text, at = Date.now()) => {
+    pickUp();
+    const line = { who: from, said: text.slice(0, 600) };
+    lines.push({ ...line, at });
+    if (lines.length > 60) lines.shift();
+    if (!over) page.text(line);
+  };
+  const turns = { you: new Turn(), bhima: new Turn() }, writing = [];
+  let told = false; // the words of the call come from Sarvam by themselves, as they normally do
+  function words(from, piece, wait = 1500) {
+    if (!piece || !write || told || writing.length > 80) return;
+    writing.push(new Promise((r) => setTimeout(r, wait)).then(async () => {
+      if (told) return;
+      const text = await write(wav(piece.sound));
+      if (text) spoken(from, text, piece.from);
+    }).catch((e) => console.error(`Call Bhima: no words for one sentence. ${e.safe ? e.message : e.name}`)));
+  }
+  async function call() {
+    const plain = ++tries > 1, url = await address(who);
+    if (over) return;
+    const line = (ws = new WebSocket(url));
+    // the agent's own greeting is the variable. The first try also names it as the first message, the second one keeps to the least.
+    line.onopen = () => (over ? line.close() : tell('client.action.interaction_start', { agent_variables: { greeting }, initial_language_name: TONGUES[lang].name, ...(!plain && { initial_bot_message: greeting }) }));
+    line.onerror = () => { if (line === ws) stop('the connection failed'); };
+    line.onclose = (e) => { if (line === ws) stop(`Sarvam closed the line (${e.code})`); };
+    line.onmessage = (e) => {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
-      if (over || !m) return;
+      if (over || line !== ws || !m) return;
+      const kind = String(m.type).replace(/^server\./, '').replace(/[^\w.]/g, '').slice(0, 40);
+      if (got[kind] || Object.keys(got).length < 20) got[kind] = (got[kind] || 0) + 1;
       if (m.type === 'server.system.ping') tell('client.system.pong', { event_id: m.event_id });
-      else if (m.type === 'server.action.interaction_connected') { on = true; page.text({ on }); }
-      else if (m.type === 'server.media.audio_chunk') { if (typeof m.audio_base64 === 'string' && m.audio_base64) page.sound(samples(Buffer.from(m.audio_base64, 'base64'))); }
-      else if (m.type === 'server.event.user_interrupt') page.text({ hush: true });
-      else if (m.type === 'server.event.transcription' && typeof m.content === 'string') {
-        const line = { who: m.role === 'user' ? 'you' : 'bhima', said: m.content.slice(0, 600) };
-        lines.push(line);
-        if (lines.length > 60) lines.shift();
-        page.text(line);
-      }
-      else if (m.type === 'server.action.interaction_end') stop('ended');
+      else if (m.type === 'server.action.interaction_connected') pickUp();
+      else if (m.type === 'server.media.audio_chunk') {
+        if (typeof m.audio_base64 !== 'string' || !m.audio_base64) return;
+        const sound = samples(Buffer.from(m.audio_base64, 'base64'));
+        // before he picks up the line can carry silence
+        if (hasSound(sound)) { loud++; pickUp(); }
+        page.sound(sound);
+        if (on) words('bhima', turns.bhima.push(sound));
+      } else if (m.type === 'server.event.user_interrupt') page.text({ hush: true });
+      else if (m.type === 'server.event.transcription' && typeof m.content === 'string') { told = true; spoken(m.role === 'user' ? 'you' : 'bhima', m.content); }
+      // his words may come as plain text instead
+      else if (m.type === 'server.media.text' && typeof m.text === 'string' && !got['event.transcription']) { told = true; spoken('bhima', m.text); }
+      else if (m.type === 'server.action.interaction_end') stop('Bhima hung up');
     };
-  }).catch((e) => { console.error(e.safe ? e.message : `Call Bhima: no answer from Sarvam (${e.cause?.code || e.name}).`); stop('failed'); });
+    slow = setTimeout(() => {
+      if (tries > 1) return stop('no answer');
+      log('trying once more');
+      const old = ws;
+      ws = null;
+      old.close();
+      call().catch(failed);
+    }, 10_000);
+  }
+  const failed = (e) => { console.error(e.safe ? e.message : `Call Bhima: no answer from Sarvam (${e.cause?.code || e.name}).`); stop('no connection'); };
+  call().catch(failed);
   return {
-    hear(pcm) { tell('client.media.audio_chunk', { audio_base64: pcm.toString('base64'), format: 'audio/wav', sample_rate: 16000 }); },
-    close: () => stop('hung up'),
+    hear(pcm) { heard = Date.now(); listen(pcm); if (on) words('you', turns.you.push(pcm)); },
+    close: () => stop('the player hung up'),
   };
 }

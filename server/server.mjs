@@ -352,7 +352,7 @@ server.on('upgrade', (req, socket) => {
   if (phones >= 4 || p.calling || ++p.rings > 12) return end({ failed: true });
   d.calls++; p.calls++; p.calling = true; phones++;
   remember();
-  phone = ring({ lang, who: randomUUID() }, {
+  phone = ring({ lang, who: randomUUID(), write: hasKey() && ((sound) => hear(sound, lang)) }, {
     text: (m) => page.send(JSON.stringify(m)),
     sound: (b) => page.send(b),
     async over(why, lines, connected) {
