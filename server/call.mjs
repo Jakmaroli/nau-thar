@@ -118,7 +118,7 @@ export function ring({ lang, who, write }, page) {
     writing.push(new Promise((r) => setTimeout(r, wait)).then(async () => {
       if (told) return;
       const text = await write(wav(piece.sound));
-      if (text) spoken(from, text, piece.from);
+      if (text && !(from === 'bhima' && same(text, greeting))) spoken(from, text, piece.from);
     }).catch((e) => console.error(`Call Bhima: no words for one sentence. ${e.safe ? e.message : e.name}`)));
   }
   async function call() {
