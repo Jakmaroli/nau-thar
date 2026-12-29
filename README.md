@@ -7,6 +7,7 @@
 - **What it is:** a webcam and voice exercise game. Your reps build a human pyramid, and the people in it talk to you.
 - **Try it in 90 seconds:** open the link and tap "Judges: watch a round". It needs no camera. To play, press Start and stand back.
 - **Sarvam:** Saaras hears you, Prism judges your excuse, the chat model answers, Mayura translates and Bulbul speaks. Nau Thar works in 11 languages, English included.
+- **What makes it different:** you don't obey a coach, you argue with a whole pyramid. Give an excuse or bargain for fewer reps, and the camera holds you to what you agreed.
 
 ![The first page: a painted street with a human pyramid under a hanging pot, and the exercises to choose from](docs/first-page.jpg)
 
