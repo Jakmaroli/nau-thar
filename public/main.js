@@ -962,6 +962,7 @@ async function ring() {
   const mine = ++dialled, here = () => mine === dialled;
   S.hush();
   $('ls').textContent = t('Ringing…');
+  $('lc').textContent = $('ly').textContent = '';
   buttons('', t('Hang up'));
   try {
     const got = await dial(lang, {
@@ -992,9 +993,10 @@ function hungUp({ deal, hurt: sore, limit, blocked, failed }) {
   if (sore) { $('lc').textContent = $('ly').textContent = ''; Store.last({ sore: true, deal: null }); }
   // health advice stays readable in English too
   $('ls').textContent = plan ? t('You agreed on {list}.', { list: Plan.total(plan, sums) }) : sore ? (t(told) === told ? told : `${t(told)} ${told}`) : t(limit ? 'Bhima has had enough calls for today. Come back tomorrow.' : blocked ? 'The microphone is blocked. Allow it in your browser, then try again.' : failed ? "The call didn't work. Try again later." : 'Bhima is waiting for you.');
-  buttons(plan ? t('Start') : '', t('First page'));
+  // no deal, or the line went dead: call again from here
+  buttons(plan ? t('Start') : sore || limit ? '' : t('Call now'), t('First page'));
   $('lno').onclick = hangUpHome;
-  $('lgo').onclick = () => { $('seated').checked = false; phoned = plan; start(); };
+  $('lgo').onclick = !plan ? ring : () => { $('seated').checked = false; phoned = plan; start(); };
 }
 $('dial').onclick = callPage;
 
