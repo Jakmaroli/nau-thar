@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-let fake, server, base, said = 'A cow is in my room', scores = { belief: 1.7, hurt: 0.02, excuse: 0.95 }, broken = '', calls = [], answers = null;
+let fake, server, base, said = 'A cow is in my room', scores = { belief: 1.7, hurt: 0.02, excuse: 0.95 }, broken = '', gemma = '', calls = [], answers = null;
 before(async () => {
   fake = createServer(async (req, res) => {
     const parts = []; for await (const p of req) parts.push(p);
@@ -17,6 +17,7 @@ before(async () => {
       '/speech-to-text': { transcript: heard(body), language_code: 'en-IN' },
       '/v2/systemone': { answers: { belief: { score: scores.belief }, hurt: { noul: scores.hurt }, excuse: { noul: scores.excuse } } },
       '/v1/chat/completions': { choices: [{ message: { content: JSON.stringify({ say: answers || COW[(body.match(/ONE spoken (\w+)/) || [])[1]] || 'गाय?', roman: 'Gaay?', english: 'A cow?' }) } }] },
+      '/v2/chat/completions': { choices: [{ message: { content: JSON.stringify({ say: gemma || answers || 'शाबाश!', roman: 'Shabash!', english: 'Bravo!' }) } }] },
       '/translate': { translated_text: req.url === '/translate' && translated(body) },
       '/text-to-speech': { audios: [Buffer.from('mp3').toString('base64')] },
     }[req.url];
@@ -248,4 +249,38 @@ test('an answer in English has no second caption', async () => {
   const r = await talk({ text: 'cow in my room', lang: 'en' });
   answers = null;
   assert.deepEqual(r.find((x) => x.step === 'line').line, { say: 'A cow? In your room?', rom: 'A cow? In your room?', en: '' });
+});
+const progress = (body, headers) => fetch(base + '/api/progress', { method: 'POST', body: JSON.stringify(body), headers: { 'x-forwarded-for': `10.1.0.${++person}`, ...headers } });
+test('the progress line is written from the numbers alone and spoken by Bhima', async () => {
+  calls = []; answers = 'లగాతార్ 5 రోజులు!';
+  const r = await (await progress({ lang: 'te', numbers: { streak: 5, days: 9, reps: 'Asha', name: 'Asha' }, name: 'Asha' })).json();
+  answers = null;
+  assert.equal(r.line.say, 'లగాతార్ 5 రోజులు!'); assert.equal(r.line.lang, 'te-IN'); assert.ok(r.mp3);
+  assert.deepEqual(calls.map((c) => c.url), ['/v2/chat/completions', '/text-to-speech']);
+  assert.match(calls[0].body, /"gemma4"/);
+  assert.ok(!calls.some((c) => c.body.includes('Asha')));
+});
+test('a progress line with a made-up number is not used, and other sites cannot ask', async () => {
+  answers = 'लगातार 7 दिन!';
+  assert.equal((await progress({ lang: 'hi', numbers: { streak: 5 } })).status, 500);
+  answers = null;
+  assert.equal((await progress({ numbers: { streak: 5 } }, { 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await progress({})).status, 400);
+  assert.equal((await fetch(base + '/api/progress')).status, 405);
+});
+test('if Token Factory fails or gets a number wrong, Sarvam 105B writes the line', async () => {
+  for (const how of ['down', 'wrong']) {
+    calls = []; answers = 'शाबाश! 5 दिन!';
+    if (how === 'down') broken = '/v2/chat'; else gemma = 'शाबाश! 8 दिन!';
+    const r = await (await progress({ lang: 'hi', numbers: { streak: 5 } })).json();
+    broken = gemma = ''; answers = null;
+    assert.equal(r.line.say, 'शाबाश! 5 दिन!', how);
+    assert.deepEqual(calls.map((c) => c.url), ['/v2/chat/completions', '/v1/chat/completions', '/text-to-speech']);
+  }
+});
+test('if the voice fails, the progress line still comes', async () => {
+  broken = 'text-to-speech'; answers = 'शाबाश!';
+  const r = await (await progress({ lang: 'hi', numbers: { streak: 5 } })).json();
+  broken = ''; answers = null;
+  assert.equal(r.line.say, 'शाबाश!'); assert.equal(r.mp3, undefined);
 });
