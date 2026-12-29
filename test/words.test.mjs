@@ -40,3 +40,9 @@ test('the screen is in English until a language is picked, or when English is as
   assert.equal(wanted({ lang: 'xx' }), 'en');
   assert.equal(wanted({ lang: 'en', words: 'own' }), 'en');
 });
+test('no two parts of the page share a name, so every button does its own job', () => {
+  for (const f of ['index.html', 'kuch-nahi/index.html']) {
+    const ids = [...readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8').matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
+  }
+});

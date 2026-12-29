@@ -468,13 +468,13 @@ async function tellMine(f) {
   const key = JSON.stringify([plain(f), lang]);
   if (told.key !== key) {
     const mine = (told = { key, line: null });
-    $('ml').textContent = Talk.live ? '…' : ''; $('mg').textContent = ''; $('hear').disabled = true;
+    $('ml').textContent = Talk.live ? '…' : ''; $('mg').textContent = ''; $('hear2').disabled = true;
     const got = await Talk.progress(plain(f), lang);
     mine.line = got?.line || written(f, lang); mine.url = got?.url;
     if (told !== mine) return;
   }
   if (!told.line) return;
-  $('ml').textContent = told.line.say; $('mg').textContent = told.line.en; $('hear').disabled = false;
+  $('ml').textContent = told.line.say; $('mg').textContent = told.line.en; $('hear2').disabled = false;
   if (mode === 'mine') sayMine();
 }
 function sayMine() {
@@ -482,7 +482,7 @@ function sayMine() {
   S.hush();
   if (url) S.play(url, local); else local();
 }
-$('hear').onclick = sayMine;
+$('hear2').onclick = sayMine;
 $('mine').onclick = minePage;
 $('mback').onclick = () => { S.hush(); mineFrom === 'end' ? toEnd() : home(); };
 

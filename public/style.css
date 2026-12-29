@@ -312,7 +312,7 @@ html:not([data-words=en]) [data-mode=excuse] h2{font-size:20px}}
 .first #page.tight #steps[hidden]~#argue{display:none}.first #page.tighter #note{font-size:12px;line-height:1.2}.first #page.tighter section{gap:4px}
 html .first #page.tightest section #note{font-size:11px;line-height:1.12}.first #page.tightest #start{margin:0}.first #page.tightest{padding-top:4px;padding-bottom:4px}
 /* your progress: what Bhima says, seven pots, three numbers, and a figure for each exercise */
-[data-mode=mine]{gap:10px}#told{flex:none;min-height:58px;display:flex;align-items:center;gap:8px}#told>div{flex:1;min-width:0}#hear{flex:none;width:48px;min-height:48px;padding:8px;color:var(--lac)}#hear svg{display:block;width:100%}#hear:disabled{opacity:.35}[data-mode=mine] .row button{min-width:0}[data-mode=mine]>*{flex:none}#ml{margin:0;font-size:21px;line-height:1.3;font-weight:600;color:var(--lac)}#mg{margin:2px 0 0;font-size:15px;line-height:1.3}
+[data-mode=mine]{gap:10px}#told{flex:none;min-height:58px;display:flex;align-items:center;gap:8px}#told>div{flex:1;min-width:0}#hear2{flex:none;width:48px;min-height:48px;padding:8px;color:var(--lac)}#hear2 svg{display:block;width:100%}#hear2:disabled{opacity:.35}[data-mode=mine] .row button{min-width:0}[data-mode=mine]>*{flex:none}#ml{margin:0;font-size:21px;line-height:1.3;font-weight:600;color:var(--lac)}#mg{margin:2px 0 0;font-size:15px;line-height:1.3}
 #pots3 p{display:none}
 #facts{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}#facts>div{display:flex;flex-direction:column;border-top:2px solid var(--leaf);padding-top:5px}
 #facts dd{margin:0;font:400 32px/1.1 Yatra,Words,serif}#facts dt{font-size:15px;line-height:1.2}
