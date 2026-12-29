@@ -4,6 +4,8 @@
 
 **Demo video:** link coming soon
 
+- **What it is:** a webcam and voice exercise game. Your reps build a human pyramid, and the people in it talk to you.
+
 ![The first page: a painted street with a human pyramid under a hanging pot, and the exercises to choose from](docs/first-page.jpg)
 
 Your exercise builds a human pyramid. The webcam counts your reps, and as you do them people climb onto each other's shoulders, row by row, as they do at dahi handi in Mumbai. Slow down, and the whole tower starts to wobble and shout at you. Stop, and they all come down. Get five rows up, lift both hands, and you break the pot at the top.
