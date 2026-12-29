@@ -159,6 +159,6 @@ export function ring({ lang, who, write }, page) {
   call().catch(failed);
   return {
     hear(pcm) { heard = Date.now(); listen(pcm); if (on) words('you', turns.you.push(pcm)); },
-    close: () => stop('the player hung up'),
+    close: (why = 'the player hung up') => stop(why),
   };
 }
