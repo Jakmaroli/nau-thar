@@ -39,3 +39,16 @@ test('a quiet moment repeats until the next rep is wanted, then the film goes on
   r.exercise(1); assert.equal(r.part, 1);
   v.paused = true; r.keep(); assert.equal(v.paused, false);
 });
+test('with two copies of the film, a jump waits for the next picture and then swaps', () => {
+  const copy = () => ({ currentTime: 0, seeking: false, readyState: 4, paused: true, pause() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); } });
+  const a = copy(), b = copy(), r = new Reel(a, b);
+  r.keep();
+  assert.equal(b.currentTime, PARTS[0].idle); // the other copy waits where the film will go next
+  for (const cue of PARTS[0].reps) { r.cue(); a.currentTime = cue; r.keep(); }
+  a.currentTime = PARTS[0].end - 0.01; r.keep();
+  assert.equal(r.v, b); assert.equal(b.paused, false); assert.equal(a.paused, true);
+  a.seeking = true; r.exercise(1);
+  assert.equal(r.v, b); assert.equal(r.time, PARTS[1].at); // still showing the old place, but counting from the new one
+  a.seeking = false; r.keep();
+  assert.equal(r.v, a); assert.equal(a.currentTime, PARTS[1].at); assert.equal(r.time, PARTS[1].at);
+});
