@@ -55,7 +55,7 @@ In the demo video, the people exercising are in free stock clips from Pexels ([s
 1. Pick your language, up to four exercises, and Easy, Medium or Hard. Press Start and allow the camera.
 2. Stand back until your head, shoulders and arms are in the picture.
 3. Watch the move once, then do it. Every rep the camera counts helps someone climb.
-4. Tired? Say your excuse out loud, or press "Give an excuse". A good one buys ten seconds of rest. Or say "only 5 more!" and bargain, or "Friend, save me!" and swap places.
+4. Tired? Say your excuse out loud, or press "Give an excuse". A good one buys ten seconds of rest. Or say "only 5 more!" and bargain, or "Friend, save me!" and swap places. Ask "How many left?" and Bhima tells you.
 5. When everyone is up, lift both hands to break the pot.
 
 When the pot breaks, "Your picture" makes a painted picture with your name, what you did today and your days in a row. It is made on your device, and it goes nowhere until you share or save it. Then Bhima suggests a cool-down: sit down and play Kuch Nahi.
@@ -103,6 +103,8 @@ Tired? Give an excuse. Bhima, Manju and Selvi take turns to answer once they are
 **One good one.** Make the same mistake twice and Bhima stops everyone. The drum goes quiet, the pyramid freezes, and they watch while you do one good one, which counts. If the second try is not there yet either, they let you carry on, so nobody gets stuck. It happens once at most in each exercise.
 
 **Bhima squats with you.** He stands at the bottom and bends as you bend. If your legs are in the picture and you stop halfway down, he calls "A bit more… a bit more!", and "Yes! That's it!" when you get there.
+
+**How many left?** Ask it out loud in the middle of an exercise, in any of the eleven languages, and Bhima answers with the number the camera still has to count. It costs you nothing: nobody wobbles for asking. Saaras hears the question, the game itself reads the count, and Bulbul speaks the answer. You can also type it, or tap it under "Give an excuse".
 
 **Bargain.** Say, type or tap an offer such as "only 5 more!" in any of the eleven languages. They ask for more. Answer with yes, no or another number, or say nothing, which means yes. They never go below half of what is left. The rest of that exercise becomes the number you agreed, and "Deal: 6" stays on the page while the camera counts it. Slow down and they remind you that you gave your word. One deal for each exercise. If you say that something hurts, the game pauses, whatever else you said. The bargaining itself is worked out on your device, so it also works without a key. With one, Saaras hears the offer and Bulbul speaks the haggling.
 
@@ -187,6 +189,7 @@ If someone says that something hurts, the game always pauses.
 - `public/bargain.js`: understands an offer in every language, and haggles
 - `public/street.js`: opens the page with a still of the street (`street.webp`), then swaps in the living painting
 - `public/form.js`: when Bhima calls during a squat, and what he says while everyone watches you
+- `public/left.js`: understands "How many left?", and Bhima's answers
 - `public/friend.js`: understands a call for a friend, and what the pyramid says
 - `public/picture.js`: the victory picture
 - `public/remember.js`: what they say when you come back
