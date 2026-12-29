@@ -5,6 +5,7 @@
 **Demo video:** link coming soon
 
 - **What it is:** a webcam and voice exercise game. Your reps build a human pyramid, and the people in it talk to you.
+- **Try it in 90 seconds:** open the link and tap "Judges: watch a round". It needs no camera. To play, press Start and stand back.
 
 ![The first page: a painted street with a human pyramid under a hanging pot, and the exercises to choose from](docs/first-page.jpg)
 
