@@ -20,7 +20,7 @@ export function measure(img, world, aspect = 4 / 3) {
   const seen = (i) => (img[i].visibility ?? 1) > 0.5 && img[i].y < 1.02 && img[i].y > -0.02;
   const left = [23, 25, 27].every(seen), right = [24, 26, 28].every(seen);
   const body = seen(11) && seen(12);
-  const out = { body: seen(11) || seen(12), legs: body && (left || right), arms: body, y: 0, scale: 1, knee: 175, lean: 0, caving: 1, left: 0, right: 0, nose: 1.4 };
+  const out = { body: seen(11) || seen(12), legs: body && (left || right), arms: body, y: 0, scale: 1, knee: 175, lean: 0, caving: 1, left: 0, right: 0, nose: 1.4, feet: null };
   if (!out.body) return out;
   const top = [11, 12, 13, 14, 23, 24], mean = (p, k) => top.reduce((n, i) => n + p[i][k], 0) / 6;
   const ix = mean(img, 'x'), iy = mean(img, 'y'), wx = mean(world, 'x'), wy = mean(world, 'y');
@@ -42,6 +42,8 @@ export function measure(img, world, aspect = 4 / 3) {
     out.knee = left && right ? (kl + kr) / 2 : left ? kl : kr;
     const tall = Math.hypot(img[11].x - img[23].x, img[11].y - img[23].y) || 1, wide = Math.abs(img[11].x - img[12].x);
     const feet = Math.abs(img[27].x - img[28].x);
+    // how far apart the feet are, next to the length of your back
+    out.feet = left && right ? Math.abs(world[27].x - world[28].x) / torso : null;
     out.caving = left && right && wide > tall * 0.45 && feet > 0.04 ? Math.abs(img[25].x - img[26].x) / feet : 1;
   }
   return out;
@@ -176,6 +178,37 @@ export class Raise extends Smooth {
       this.peak = 0;
     }
     return { seen: true, amount: clamp((this.h - 0.2) / 1.4), rep };
+  }
+}
+
+// A jumping jack: both hands overhead while the feet are apart, then back together. Stepping out one foot at a time counts too.
+// Without the feet in view only the hands are judged. gap: how far apart your feet are when you stand, which is different for everyone.
+export class Jack extends Smooth {
+  constructor() { super(); this.h = null; this.peak = 0; this.f = null; this.gap = 0.5; this.wide = 0; this.saw = 0; this.n = 0; this.hands = new Hands(); this.at = this.done = -9; }
+  push(m, t) {
+    this.step(t);
+    const E = this.e;
+    if (!m.arms || m.lean > 60) { if (t - this.at > 1.2) this.peak = 0; return { seen: !!m.body, amount: clamp(((this.h ?? 0.2) - 0.2) / 1.4), rep: null }; }
+    this.at = t;
+    const now = Math.min(...this.hands.read(m));
+    this.h = this.h === null ? now : this.h + (now - this.h) * E;
+    // you start a round with both hands up, and bringing those down is not a jack
+    if (this.h < 0.75) this.down = true;
+    if (m.feet !== null) this.f = this.f === null ? m.feet : this.f + (m.feet - this.f) * E;
+    if (!this.peak && this.h < 0.7 && m.feet !== null) this.gap += (Math.min(0.9, m.feet) - this.gap) * E * 0.2;
+    let rep = null;
+    if (this.h > 0.95 && this.down) {
+      if (!this.peak) { this.wide = 0; this.saw = this.n = 0; }
+      this.peak = Math.max(this.peak, this.h);
+      this.n++;
+      if (m.feet !== null) { this.saw++; this.wide = Math.max(this.wide, this.f); }
+    }
+    if (this.peak && this.h < 0.75) {
+      const feet = this.saw > this.n * 0.6;
+      if (t - this.done > 0.65) { rep = { fault: this.peak < 1.4 ? 'half' : feet && this.wide < Math.max(0.75, this.gap + 0.25) ? 'feet' : null }; this.done = t; }
+      this.peak = 0;
+    }
+    return { seen: true, part: m.feet === null, amount: clamp((this.h - 0.2) / 1.4), rep };
   }
 }
 

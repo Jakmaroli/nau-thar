@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { measure, Squat, Raise, Reach } from '../public/judge.js';
+import { measure, Squat, Raise, Jack, Reach } from '../public/judge.js';
 import { Ear, wav } from '../public/mic.js';
 import { ANSWERERS, CAST, judgeExcuse, isPain, verdictFrom } from '../public/lines.js';
 import { CODES, TIPS, TONGUES, inHindi } from '../public/tongues.js';
 import { streak, dayKey } from '../public/store.js';
 
-const rest = { body: true, y: 0.3, scale: 0.4, legs: true, arms: true, knee: 175, lean: 5, caving: 1, left: 0.1, right: 0.1 };
+const rest = { feet: null, body: true, y: 0.3, scale: 0.4, legs: true, arms: true, knee: 175, lean: 5, caving: 1, left: 0.1, right: 0.1 };
 const ramp = (n, f) => Array.from({ length: n }, (_, i) => f(Math.sin((i / (n - 1)) * Math.PI)));
 const feed = (judge, frames) => { let t = 0; return frames.map((m) => judge.push({ ...rest, ...m }, (t += 0.06))).filter((r) => r.rep).map((r) => r.rep.fault); };
 
@@ -172,4 +172,18 @@ test('"believe me" and "in front of me" are not about breathing', () => {
 test('a question in Kuch Nahi stays a question in every mood', async () => {
   const { CITY, MOODS, script } = await import('../public/kuch-nahi/lines.js');
   for (const c of CITY) for (const m in MOODS) assert.equal(script(c.code, m).text.includes('?'), c.line.endsWith('?') || m === 'worried', `${c.city} ${m}`);
+});
+const jack = (arms, feet, n = 18) => ramp(n, (u) => ({ left: 0.1 + arms * u, right: 0.1 + arms * u, feet: feet === null ? null : 0.4 + feet * u }));
+test('five quick jumping jacks are five', () => {
+  const still = Array(10).fill({ feet: 0.4 });
+  assert.deepEqual(feed(new Jack(), [...still, ...Array(5).fill(jack(1.95, 1.2)).flat(), ...still]), Array(5).fill(null));
+  // with the feet out of the picture, the hands decide
+  assert.deepEqual(feed(new Jack(), Array(5).fill(jack(1.95, null)).flat()), Array(5).fill(null));
+});
+test('a jumping jack with the feet together, or the arms half way, is corrected', () => {
+  // the hands that started the round come down first, which is no jack yet
+  assert.deepEqual(feed(new Jack(), jack(1.95, 0.1).slice(Math.ceil(jack(1.95, 0.1).length / 2))), []);
+  assert.deepEqual(feed(new Jack(), jack(1.95, 0.1)), ['feet']);
+  assert.deepEqual(feed(new Jack(), jack(1.1, 1.2)), ['half']);
+  assert.deepEqual(feed(new Jack(), Array(40).fill({ feet: 1.5 })), []);
 });
