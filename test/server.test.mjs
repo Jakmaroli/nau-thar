@@ -351,3 +351,15 @@ test('if the voice fails, the progress line still comes', async () => {
   broken = ''; answers = null;
   assert.equal(r.line.say, 'शाबाश!'); assert.equal(r.mp3, undefined);
 });
+test('a call without words is cut into sentences, so Saaras can write them down', async () => {
+  const { Turn, wav } = await import('../server/call.mjs'), block = (v) => { const b = Buffer.alloc(3200); for (let i = 0; i < b.length; i += 2) b.writeInt16LE(i % 4 ? v : -v, i); return b; };
+  const t = new Turn(), got = [];
+  const say = (v, n) => { for (let i = 0; i < n; i++) { const p = t.push(block(v), 1000 + i); if (p) got.push(p); } };
+  say(500, 20); say(9000, 12); say(500, 4); say(9000, 6); say(500, 12); say(9000, 2); say(500, 15);
+  assert.equal(got.length, 1, 'a short pause does not cut a sentence, and a click is no sentence');
+  assert.ok(got[0].sound.length > 22 * 3200 && got[0].sound.length < 38 * 3200);
+  say(9000, 8);
+  assert.ok(t.take(), 'hanging up ends a sentence too');
+  assert.equal(t.take(), null);
+  assert.equal(wav(Buffer.alloc(4)).toString('latin1', 0, 4), 'RIFF');
+});

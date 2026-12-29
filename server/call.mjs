@@ -48,6 +48,35 @@ async function address(who) {
 }
 // Sound comes as plain 16-bit samples, now and then with a WAV header in front.
 const samples = (b) => { if (b.toString('latin1', 0, 4) !== 'RIFF') return b; const at = b.indexOf('data', 12, 'latin1'); return at < 0 ? b.subarray(44) : b.subarray(at + 8); };
+const hasSound = (b) => { for (let i = 0; i + 1 < b.length; i += 2) if (Math.abs(b.readInt16LE(i)) > 200) return true; return false; };
+// Cuts one side of the call into spoken pieces: starts when it gets loud, ends after a short silence. Gives the piece, or null.
+const LOUD = 3000;
+export class Turn {
+  constructor() { this.clear(); }
+  clear() { this.parts = []; this.size = this.talk = this.still = 0; this.from = 0; }
+  push(b, now = Date.now()) {
+    let peak = 0;
+    for (let i = 0; i + 1 < b.length; i += 2) peak = Math.max(peak, Math.abs(b.readInt16LE(i)));
+    const secs = b.length / 32000, loud = peak > LOUD;
+    if (!this.talk && !loud) { this.parts = this.parts.slice(-3); this.parts.push(b); return null; }
+    if (!this.talk) this.from = now;
+    this.parts.push(b); this.size += secs;
+    if (loud) { this.talk += secs; this.still = 0; } else this.still += secs;
+    return this.still > 0.8 || this.size > 25 ? this.take() : null;
+  }
+  take() {
+    const piece = this.talk > 0.3 ? { from: this.from, sound: Buffer.concat(this.parts) } : null;
+    this.clear();
+    return piece;
+  }
+}
+export function wav(pcm) {
+  const h = Buffer.alloc(44);
+  h.write('RIFF'); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(16000, 24); h.writeUInt32LE(32000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}
+// write(wav): turns sound into words, used only if the words don't come with the call.
 // page: { text(object), sound(bytes), over(why, lines, connected) }. Gives { hear(bytes), close() }. lines: what was said, kept only until the call ends.
 export function ring({ lang, who }, page) {
   const greeting = GREETING[lang];
