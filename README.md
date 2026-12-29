@@ -1,13 +1,30 @@
 # Nau Thar
 
-**Play it: https://nau-thar.onrender.com/** (after a quiet spell the server needs about 15 seconds to wake up)
+**"Only five more!" "Eight! Not one less!" "Six!" "Deal!"**
 
-**Demo video:** https://youtu.be/iWOQ_7s5yrQ
+You're tired in the middle of your squats, and a human pyramid is standing there because of your reps. So you beg for fewer. They haggle back, out loud, in your language. You settle on six, and the camera counts all six. Stop, and everyone comes down.
 
-- **What it is:** a webcam and voice exercise game. Your reps build a human pyramid, and the people in it talk to you.
-- **Try it in 90 seconds:** open the link and tap "Judges: watch a round". It needs no camera. To play, press Start and stand back.
-- **Sarvam:** Saaras hears you, Prism judges your excuse, the chat model answers, Mayura translates and Bulbul speaks. Nau Thar works in 11 languages, English included.
-- **What makes it different:** you don't obey a coach, you argue with a whole pyramid. Give an excuse or bargain for fewer reps, and the camera holds you to what you agreed.
+**[Play it](https://nau-thar.onrender.com/)** · **[Watch the 3-minute demo](https://youtu.be/iWOQ_7s5yrQ)** · No login
+
+**Judging? Start here:** open the link and tap "Judges: watch a round". It takes about 90 seconds and needs no camera. After a quiet spell the server needs about 15 seconds to wake up.
+
+- **The problem:** exercising alone at home is boring and easy to skip. Nobody notices when you stop. Here a whole street does.
+- **The hard part:** what you say changes what the camera asks of you. An offer in any of 11 languages becomes a deal, the deal becomes the new target, and the camera holds you to it.
+- **Sarvam:** Saaras hears you, Prism judges your excuse, Sarvam 105B answers, Mayura translates and Bulbul speaks. Token Factory comments on your progress, and Voice Agents lets you call Bhima when you can't get started.
+
+## How we checked it
+
+Run `npm test`. It needs no key and nothing to install. All 125 tests pass, with a stand-in in place of Sarvam.
+
+| Question | What we checked |
+| --- | --- |
+| Does it count properly? | Five recorded squats count as five. Shallow squats, leaning too far and knees falling in are each caught. Standing still counts nothing. |
+| Does it work on real people? | The game's own tracker followed the people on film in the judges' round, and its judges counted every rep. |
+| Does it understand a bargain? | Offers are tested in all 11 languages, and an excuse with a number in it is still an excuse. |
+| Can the AI make up your numbers? | A progress line with a number that isn't yours is thrown away. |
+| What if you're hurt? | Pain is recognised in every language and always pauses the game, before any joke or deal. |
+| What if Sarvam fails? | A written line takes over, and the caption still arrives. |
+| Does the call with Bhima work? | Yes. I called him on the live site myself. In the call in the demo video, he bargains down to 5 squats and the game picks up the deal. |
 
 ![The first page: a painted street with a human pyramid under a hanging pot, and the exercises to choose from](docs/first-page.jpg)
 
