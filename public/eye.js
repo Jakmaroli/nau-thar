@@ -31,7 +31,7 @@ export async function openEye(canvas, onPoints, onLost = () => {}) {
     throw e;
   }
   const g = canvas.getContext('2d');
-  let live = true, tone = '#fbf0d8', took = [], light = false;
+  let live = true, tone = '#fbf0d8', took = [], light = false, every = 55; // every: milliseconds from one look at you to the next
   pose.onResults((r) => {
     if (!live) return;
     const W = canvas.width, H = canvas.height, vw = v.videoWidth, vh = v.videoHeight, k = Math.min(W / vw, H / vh);
@@ -67,10 +67,10 @@ export async function openEye(canvas, onPoints, onLost = () => {}) {
     if (!document.hidden) {
       // one frame the tracker cannot read must not end the round
       try { await pose.send({ image: v }); } catch (e) { if (live) console.warn(e); }
-      // The full tracker follows hands and people on the floor better. A slow device gets the light one.
-      if (!light && took.push(performance.now() - t) === 40 && took.sort((a, b) => a - b)[20] > 120) { light = true; pose.setOptions({ modelComplexity: 0 }); }
+      // The full tracker follows hands and people on the floor better. A slow device gets the light one. A fast one follows you, and shows your picture, more often.
+      if (!light && took.push(performance.now() - t) === 40) { const usual = took.sort((a, b) => a - b)[20]; if (usual > 120) { light = true; pose.setOptions({ modelComplexity: 0 }); } else if (usual < 18) every = 34; }
     }
-    setTimeout(loop, Math.max(4, 55 - (performance.now() - t)));
+    setTimeout(loop, Math.max(4, every - (performance.now() - t)));
   };
   await pose.send({ image: v });
   track.addEventListener('ended', () => { if (live) onLost(); });
