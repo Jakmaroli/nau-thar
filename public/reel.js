@@ -22,8 +22,9 @@ export const depth = (t) => {
 };
 
 let film = null;
+// film=2: browsers keep the film for a week, so a new cut needs a new address, or its times would not match.
 // Fetched whole, because jumping inside a film needs all of it, and the server sends files in one piece.
-const fetched = () => (film ??= fetch('round.mp4', { signal: AbortSignal.timeout?.(15000) }).then((r) => { if (!r.ok) throw new Error('The film did not load'); return r.blob(); }).then((b) => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))).catch((e) => { film = null; throw e; }));
+const fetched = () => (film ??= fetch('round.mp4?film=2', { signal: AbortSignal.timeout?.(15000) }).then((r) => { if (!r.ok) throw new Error('The film did not load'); return r.blob(); }).then((b) => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))).catch((e) => { film = null; throw e; }));
 // box holds the same film twice. While one plays, the other already waits at the next place, so a jump never stops the picture.
 export async function openReel(box) {
   const src = await fetched(), both = [...box.children];
