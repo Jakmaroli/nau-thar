@@ -16,12 +16,13 @@ if (existsSync(join(ROOT, '.env')))
     if (m && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
   }
 
-const { hear, weigh, reply, speak, translate, usable } = await import('./sarvam.mjs');
+const { hear, weigh, reply, cheerOn, speak, translate, usable } = await import('./sarvam.mjs');
 const { LONG } = await import('./long.mjs');
 const { hearOffer } = await import('../public/bargain.js');
 const { callsFriend } = await import('../public/friend.js');
 const { asksLeft } = await import('../public/left.js');
 const { ANSWERERS, CAST, judgeExcuse, isPain, verdictFrom } = await import('../public/lines.js');
+const { plain } = await import('../public/progress.js');
 const { VERSION } = await import('../public/version.js');
 const { CITY, MOODS, SPEAKERS, script } = await import('../public/kuch-nahi/lines.js');
 const { TONGUES } = await import('../public/tongues.js');
@@ -238,6 +239,25 @@ async function talk(req, res) {
   }
 }
 
+// "Your progress": Bhima says one sentence about a few numbers. Only whole numbers get through, so no name or text can.
+async function progress(req, res) {
+  if (!hasKey()) return json(res, 503, { error: 'No Sarvam key' });
+  if (!ownPage(req)) throw refuse(403, 'Not from this page');
+  let body;
+  try { body = JSON.parse(await read(req, 2000)); } catch (e) { throw e.safe ? e : refuse(400, 'Not a proper request'); }
+  if (!body?.numbers || typeof body.numbers !== 'object') throw refuse(400, 'Not a proper request');
+  const lang = typeof body.lang === 'string' && Object.hasOwn(TONGUES, body.lang) ? body.lang : 'hi';
+  allow(req);
+  now++;
+  try {
+    const line = await cheerOn(plain(body.numbers), lang, note);
+    let mp3;
+    // the line is still worth showing if its voice fails, and the browser can read it
+    if (!res.destroyed) try { mp3 = await voiceOf(CAST.bhima.name, line.say, { lang: TONGUES[lang].code, speaker: CAST.bhima.speaker, pace: 1.05 }); } catch (e) { note(e); }
+    json(res, 200, { line: { ...line, lang: TONGUES[lang].code }, mp3: mp3?.toString('base64') });
+  } finally { now--; }
+}
+
 // Packed copies of the larger files, so a phone has less to download. Each is packed once and kept in memory.
 const PACK = new Set(['.html', '.js', '.css', '.wasm', '.data']), packed = new Map(), zip = promisify(gzip);
 const tagOf = (s) => `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`;
@@ -285,6 +305,7 @@ export const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_
     let path;
     try { path = new URL(req.url, 'http://x').pathname; } catch { throw refuse(400, 'Not a proper address'); }
     if (path === '/api/talk') return req.method === 'POST' ? await talk(req, res) : json(res, 405, { error: 'Not allowed' });
+    if (path === '/api/progress') return req.method === 'POST' ? await progress(req, res) : json(res, 405, { error: 'Not allowed' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Not allowed' });
     if (path === '/api/health') return json(res, 200, { sarvam: hasKey() });
     const m = path.match(/^\/api\/line\/(\w{1,20})\/(\w{1,20})\/(\d{1,4})$/);
