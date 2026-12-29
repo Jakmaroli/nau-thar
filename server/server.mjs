@@ -20,6 +20,7 @@ const { hear, weigh, reply, speak, translate, usable } = await import('./sarvam.
 const { LONG } = await import('./long.mjs');
 const { hearOffer } = await import('../public/bargain.js');
 const { callsFriend } = await import('../public/friend.js');
+const { asksLeft } = await import('../public/left.js');
 const { ANSWERERS, CAST, judgeExcuse, isPain, verdictFrom } = await import('../public/lines.js');
 const { VERSION } = await import('../public/version.js');
 const { CITY, MOODS, SPEAKERS, script } = await import('../public/kuch-nahi/lines.js');
@@ -199,6 +200,7 @@ async function talk(req, res) {
     const local = judgeExcuse(text, new Set(list(body.cats)), null, undefined, lang);
     if (isPain(text)) return send({ step: 'verdict', verdict: 'pain' }), await voice(local.line, 'bhima');
     if (callsFriend(text)) return; // the page swaps the players
+    if (asksLeft(text)) return; // the page knows the count
     // "only five more" is an offer, not an excuse, and the page does the bargaining
     if (hearOffer(text, { haggling: body.how?.haggling === true, timed: body.how?.timed === true })) return;
     let verdict = local.verdict;
