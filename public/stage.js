@@ -279,3 +279,6 @@ function drawCoach(h) {
     gl.render(C.S, cc);
   });
 }
+// Everything is made ready now, so that breaking the pot or opening a new page doesn't stop the picture for a moment.
+gl.compile(A.S, cam);
+gl.compile(C.S, cc);
