@@ -54,6 +54,12 @@ function lunge(k, u) {
   return { f: F, base: V(0, 0, 0), feet: [V(0.1, 0, wide), V(-0.1, 0.09, -wide - 0.02)], toe: [0, 0.85], crouch: start + deep * u, back: 0, lean: k === 'tip' ? 0.1 + 0.95 * u : 0.03, look: k === 'tip' ? -0.3 * u : 0.05, out: 0.08, hands: (s, e, f) => s.clone().addScaledVector(e, 0.1).addScaledVector(f, 0.1).addScaledVector(UP, -0.4) };
 }
 
+// Feet out and arms up at the same time, with a small hop on the way.
+function jack(k, u) {
+  const w = 0.12 + (k === 'feet' ? 0.03 : 0.36) * u, hop = 0.07 * Math.sin(u * Math.PI);
+  return { feet: [V(w, hop, 0.03), V(-w, hop, 0.03)], hands: rise(k === 'half' ? u * 0.55 : u, k === 'half' ? 0.3 : 0.1, 0.52), f: F, base: V(0, hop, 0), crouch: 0.02 + (k === 'feet' ? 0 : 0.07) * u, look: 0.05 * u, out: 0.12 };
+}
+
 // faults: title, how to fix it, what Bhima shouts, what that means
 export const MOVES = {
   squat: {
@@ -80,6 +86,17 @@ export const MOVES = {
       half: ['Reach all the way up', 'Straighten your elbows and bring your arms close to your ears.', 'Patang uda rahe ho kya?', 'Are you flying a kite?'],
     },
     pose: (k, u) => ({ feet: feet(0.13), hands: rise(k === 'good' ? u : u * 0.55, k === 'good' ? 0.04 : 0.3, 0.53), f: F, crouch: -0.01, look: 0.1 * u, lean: k === 'good' ? 0 : -0.12 * u }),
+  },
+  jack: {
+    name: 'Jumping jacks',
+    far: 'Jacks',
+    unit: ['jumping jack', 'jumping jacks'],
+    how: 'Jump your feet apart and swing both arms up, then back. You can step out instead of jumping.',
+    faults: {
+      half: ['Reach all the way up', 'Straighten your elbows and bring your arms close to your ears.', 'Patang uda rahe ho kya?', 'Are you flying a kite?'],
+      feet: ['Jump your feet wider', 'Land softly with your feet wider than your shoulders. You can step out instead of jumping.', 'Pair chipak gaye kya?', 'Are your feet glued together?'],
+    },
+    pose: jack,
   },
   lunge: {
     name: 'Lunges',

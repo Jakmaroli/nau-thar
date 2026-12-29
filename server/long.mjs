@@ -11,6 +11,8 @@ export const LONG = [
   'Point your knees the same way as your toes.',
   'Both arms up beside your ears, then all the way down.',
   'Reach all the way up',
+  'Jump your feet apart and swing both arms up, then back. You can step out instead of jumping.',
+  'Land softly with your feet wider than your shoulders. You can step out instead of jumping.',
   'Straighten your elbows and bring your arms close to your ears.',
   'One long step forward, then lower your back knee. Swap legs.',
   'Drop your back knee',
