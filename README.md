@@ -2,7 +2,7 @@
 
 **Play it: https://nau-thar.onrender.com/** (after a quiet spell the server needs about 15 seconds to wake up)
 
-**Demo video:** link coming soon
+**Demo video:** https://youtu.be/iWOQ_7s5yrQ
 
 - **What it is:** a webcam and voice exercise game. Your reps build a human pyramid, and the people in it talk to you.
 - **Try it in 90 seconds:** open the link and tap "Judges: watch a round". It needs no camera. To play, press Start and stand back.
