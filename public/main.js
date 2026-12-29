@@ -345,7 +345,9 @@ function end(result) {
   st.bend = st.lift = 0;
   if (won) { W.smash(); st.joy = 6; steady = 1; S.fx.smash(); Store.finishDay(); } else { W.fall(); S.fx.fall(); }
   $('et').textContent = !won ? t('Down they come!') : !player() ? t('You broke the pot!') : Words.now === 'en' ? `${player()} broke the pot!` : `${player()}, ${t('You broke the pot!')}`;
-  $('ep').textContent = t(won ? 'Curd on everyone. Come back tomorrow, the pot will be hanging again.' : 'Nobody is hurt, and everybody blames you.');
+  const met = won && daring && JSON.stringify(plan) === JSON.stringify(dare());
+  if (met) Store.last({ dared: Store.dayKey() });
+  $('ep').textContent = met ? t("Today's challenge done!") : t(won ? 'Curd on everyone. Come back tomorrow, the pot will be hanging again.' : 'Nobody is hurt, and everybody blames you.');
   const did = Store.didToday(), sum = sums(Object.entries(did));
   $('did').textContent = theirs ? `${player() || t('You')}: ${mine}. ${t('Friend')}: ${theirs}.` : sum ? t('Today: {list}.', { list: sum }) : '';
   // The next round brings other exercises, so finishing one never starts the same one over.
@@ -803,7 +805,11 @@ let picked = list(saved.picked).filter((m) => KINDS.includes(m)).slice(0, MOST),
 if (!saved.picked) picked = ['squat', 'pushup'];
 const player = () => $('name').value.trim();
 const CHECK = '<svg class="check" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1f5a45" stroke="#fdf3da" stroke-width="2.6"/><path d="M8.5 15.5l4.6 4.6 8.6-9.4" fill="none" stroke="#fdf3da" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-$('tiles').innerHTML = KINDS.map((m) => `<button data-move="${m}"><span class="window"><svg class="arch" aria-hidden="true"></svg><img src="figures/${m}.png" alt="" class="${m}">${CHECK}</span><span class="word">${MOVES[m].name}</span></button>`).join('');
+$('tiles').innerHTML = KINDS.map((m) => `<button data-move="${m}"><span class="window"><svg class="arch" aria-hidden="true"></svg><img src="figures/${m}.png" alt="" class="${m}">${CHECK}</span><span class="word">${MOVES[m].name}</span></button>`).join('')
+  + `<button data-move="dare"><span class="window"><svg class="arch" aria-hidden="true"></svg><span class="pot"></span>${CHECK}</span><span class="word">Challenge</span></button>`;
+// Today's challenge hangs in the last window. Its pot is broken once you have done it.
+const dare = () => { const now = new Date(); return Plan.build(Plan.dare(now).map(({ move, count }) => ({ move, count: Math.round(count * Plan.LEVELS[level]) }))); };
+const dared = () => Store.last().dared === Store.dayKey();
 // The languages, and under them a way to switch only the words on the screen to English and back.
 const tongues = () => {
   $('tongue').innerHTML = CODES.map((c) => `<option value="${c}">${TONGUES[c].name}</option>`).join('') + (lang === 'en' ? '' : `<optgroup label="Words on the screen"><option value="words">${Words.now === 'en' ? `Show them in ${TONGUES[lang].name}` : 'Show them in English'}</option></optgroup>`);
@@ -829,6 +835,7 @@ function chosen() {
   const each = Plan.eachAt(level);
   if ($('seated').checked) return PLANS.seated.map(([m, n]) => [m, m === 'reach' ? n : Math.round(n * Plan.LEVELS[level])]);
   const { asks } = typing ? Plan.read($('wish').value) : { asks: [] };
+  if (daring && !typing) return dare();
   return asks.length ? Plan.build(asks, each) : picked.length ? Plan.build(picked.map((move) => ({ move, count: null })), each) : PLANS.camera;
 }
 // Draws each window to fit the space it has.
@@ -853,13 +860,14 @@ function wishSay() {
   $('typing').textContent = t(typing ? 'or tap pictures' : 'or type it');
   $('typing').setAttribute('aria-pressed', typing);
   for (const b of $('tiles').children) {
-    b.setAttribute('aria-pressed', sitting ? b.dataset.move === 'raise' : picked.includes(b.dataset.move));
+    b.setAttribute('aria-pressed', sitting ? b.dataset.move === 'raise' : daring ? b.dataset.move === 'dare' : picked.includes(b.dataset.move));
     b.classList.toggle('dim', sitting && b.dataset.move !== 'raise');
   }
   for (const b of $('levels').children) b.setAttribute('aria-pressed', b.dataset.level === level);
   if (!hint) $('ph').textContent = sitting ? (Words.now === 'en' ? 'Arm raises, sitting down' : t('Arm raises')) : typing ? 'Type what you want to do' : t('Tap what you want to do');
-  const today = t('Today: {list}.', { list: Plan.total(chosen(), sums) }), can = 'squats, lunges, push-ups, plank, burpees or arm raises';
-  $('wishsay').textContent = !typing || sitting ? (sitting || picked.length ? today : '')
+  $('tiles').querySelector('.pot').innerHTML = POT(dared(), true);
+  const today = t(daring && !sitting && !typing ? "Today's challenge: {list}." : 'Today: {list}.', { list: Plan.total(chosen(), sums) }), can = 'squats, lunges, push-ups, plank, burpees, jumping jacks or arm raises';
+  $('wishsay').textContent = !typing || sitting ? (sitting || daring || picked.length ? today : '')
     : asks.length ? `${cannot.length ? `I can't check ${Plan.list(cannot)} yet. ` : ''}${today}`
     : cannot.length ? `I can't check ${Plan.list(cannot)} yet. Try ${can}.`
     : typed ? `Try ${can}.` : 'Write a number too if you like, such as 20 push-ups.';
@@ -875,7 +883,7 @@ function tell(text) {
 function start() {
   if (!$('seated').checked) {
     if (typing && !Plan.read($('wish').value).asks.length) { tell('Type an exercise first'); return $('wish').focus(); }
-    if (!typing && !picked.length) return tell('Tap at least one exercise');
+    if (!typing && !daring && !picked.length) return tell('Tap at least one exercise');
   }
   document.activeElement?.blur(); // closes the phone's keyboard
   Store.choice().knows ? camera() : help(true); // a new player reads the steps once
@@ -886,6 +894,9 @@ $('tiles').onclick = (e) => {
   // Tapping a picture also ends "I'm sitting down": arm raises lets go, any other one gets picked.
   const sat = $('seated').checked;
   $('seated').checked = false;
+  if (m === 'dare') { daring = sat || !daring; return wishSay(); }
+  // from the challenge, a tap on a picture brings back your own choice
+  if (daring) { daring = false; if (picked.includes(m)) return wishSay(); }
   if (sat && m !== 'raise' && picked.includes(m)) return wishSay();
   if (sat && m === 'raise' && !picked.includes(m)) return wishSay();
   if (picked.includes(m)) picked = picked.filter((x) => x !== m);
