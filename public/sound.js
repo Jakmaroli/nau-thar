@@ -69,7 +69,15 @@ export const fx = {
   good() { if (ac) [523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 0.25, ac.currentTime + i * 0.07, 'triangle')); },
   bad() { if (ac) tone(220, 110, 0.3, 0.3, undefined, 'square'); },
   fall() { if (!ac) return; tone(700, 90, 0.9, 0.3, undefined, 'triangle'); for (let i = 0; i < 6; i++) hiss(0.2, 0.6, 300, ac.currentTime + 0.7 + i * 0.09); },
-  smash() { if (!ac) return; hiss(0.5, 1, 2400); hiss(2.6, 0.5, 1100, ac.currentTime + 0.15); fx.good(); },
+  // the pot, then the whole street: a dhol roll, a cheering crowd and a few whistles
+  smash() {
+    if (!ac) return;
+    hiss(0.5, 1, 2400); fx.good();
+    const t = ac.currentTime + 0.25;
+    for (let i = 0; i < 5; i++) for (const [f, v] of [[700, 0.3], [1150, 0.26], [1900, 0.12]]) hiss(1.5 + (i % 2) * 0.5, v, f * (1 + (i % 3) * 0.12), t + i * 0.75);
+    for (let i = 0; i < 26; i++) { const at = t + i * 0.17; if (i % 4 === 0 || i % 4 === 3) tone(130, 55, 0.26, 0.55, at); else { tone(420, 300, 0.07, 0.16, at, 'triangle'); hiss(0.05, 0.16, 2600, at); } }
+    [0.5, 1.7, 2.9].forEach((w, i) => { tone(1500 + i * 120, 2500, 0.28, 0.05, t + w); tone(2500, 1700 + i * 90, 0.35, 0.05, t + w + 0.28); });
+  },
 };
 
 export function play(url, failed) {
