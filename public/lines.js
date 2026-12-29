@@ -24,6 +24,7 @@ const HINDI = {
   nofloor: 'यह तो सिर्फ उठक-बैठक है! पैर पीछे, प्लैंक तक!',
   side: 'कैमरे को साइड से दिखाओ!',
   bend: 'एक हाथ से मटकी नहीं टूटेगी! दोनों हाथ!',
+  feet: 'पैर चिपक गए क्या? और चौड़े!',
 };
 // an English line needs no meaning under it
 // rom is worked out only when a bubble needs it: there are hundreds of lines, and the first page is waiting

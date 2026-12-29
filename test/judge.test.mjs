@@ -88,9 +88,9 @@ test('the coach has every line in all eleven languages, each in its own script',
   CODES.forEach((t, i) => {
     const own = new RegExp(`^[\\p{Script=${SCRIPT[t]}}\\u0964\\u200c\\u200d\\s\\p{P}]+$`, 'u');
     const said = [...[...Object.keys(TIPS), 'hmm'].map((k) => CAST.bhima[k][i]), ...CAST.bhima.count.slice(i * 20, i * 20 + 20)];
-    assert.equal(said.length, 34);
+    assert.equal(said.length, 35);
     for (const l of said) { assert.match(l.say, own); assert.equal(l.lang, TONGUES[t].code); assert.match(l.rom, /^[A-Z][A-Za-z\s\p{P}]*$/u, l.rom); if (t !== 'en') assert.match(inHindi(l.say), /^[\u0900-\u097F\s\p{P}]+$/u); }
-    assert.equal(new Set(said.slice(14).map((l) => l.say)).size, 20, t);
+    assert.equal(new Set(said.slice(15).map((l) => l.say)).size, 20, t);
     for (const k of ['hurry', 'good']) for (const l of CAST.bhima[k].slice(i * 2, i * 2 + 2)) { assert.match(l.say, own); assert.equal(l.lang, TONGUES[t].code); assert.match(l.rom, /^[A-Z][A-Za-z\s\p{P}]*$/u); assert.equal(!!l.en, t !== 'en'); }
     for (const [who, c] of Object.entries(CAST)) for (const k of ['hurry', 'climb', 'good', 'hmm']) {
       if (!c[k]) continue;
