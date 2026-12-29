@@ -41,8 +41,10 @@ async function address(who) {
   if (!given) throw Object.assign(new Error('Call Bhima: Sarvam gave no address for the call. Save (commit) a version of the agent first.'), { safe: true });
   const url = new URL(given);
   if (!safe(url, 'ws:', 'wss:')) throw Object.assign(new Error('Sarvam gave a call address that is not secure'), { safe: true });
-  for (const [k, v] of Object.entries({ user_identifier: who, user_identifier_type: 'custom', input_sample_rate: 16000, output_sample_rate: 16000, interaction_type: 'call' })) url.searchParams.set(k, v);
-  return url.href;
+  let href = given;
+  // added at the end, so the signed part stays letter for letter as it came
+  for (const [k, v] of Object.entries({ user_identifier: who, user_identifier_type: 'custom', input_sample_rate: 16000, output_sample_rate: 16000, interaction_type: 'call' })) href += `${href.includes('?') ? '&' : '?'}${k}=${encodeURIComponent(v)}`;
+  return href;
 }
 // Sound comes as plain 16-bit samples, now and then with a WAV header in front.
 const samples = (b) => { if (b.toString('latin1', 0, 4) !== 'RIFF') return b; const at = b.indexOf('data', 12, 'latin1'); return at < 0 ? b.subarray(44) : b.subarray(at + 8); };
