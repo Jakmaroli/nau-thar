@@ -177,7 +177,7 @@ If you share a device, the next player sees your name and streak. Clear this sit
 | Excuses from today, and the last one from an earlier day | Sent along with a new excuse, so the character can tease you. The last 30 are kept in your browser. |
 | The game's own tips and messages | Sent through this server to Sarvam to be translated. They hold nothing about you. |
 | Kuch Nahi: score, answers and voices you add | Nowhere. |
-| A phone call with Bhima, only if you tap "Call now" | Your microphone during the call goes through this server to Sarvam Voice Agents, which records the call. The game says so before it rings. When you hang up, the words of the call go to Sarvam once more, to read which exercise you agreed on. Your name is not sent. |
+| A phone call with Bhima, only if you tap "Call now" | Your microphone during the call goes through this server to Sarvam Voice Agents, which records the call. The game says so before it rings. Sarvam also writes down what is said, so the game can show it and read which exercise you agreed on. Your name is not sent. |
 
 Without a Sarvam key nothing is sent at all. This server doesn't save or log what players say. Clearing the site's data in the browser erases everything the game remembers.
 
