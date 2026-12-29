@@ -966,6 +966,8 @@ async function ring() {
   try {
     const got = await dial(lang, {
       up() { if (!here()) return; talkedAt = performance.now(); $('ls').textContent = t('Bhima is on the line. Speak, he can hear you.'); clock(); },
+      // the bars move with his voice, so you can see that he is talking even when your sound is off
+      voice(v) { if (here()) $('lv').style.setProperty('--v', v.toFixed(2)); },
       line({ who, said }) { if (!here()) return; if (who === 'you') $('ly').textContent = `${t('You')}: ${said}`; else { $('lc').textContent = said; $('ly').textContent = ''; } $('page').scrollTop = 0; },
       over(how) { if (here()) hungUp(how); },
     });

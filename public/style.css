@@ -343,3 +343,5 @@ html:is([data-words=ta],[data-words=ml]) .first #page section #tiles.two-lines .
 #dial{display:flex;align-items:center;gap:7px}#dial svg{width:19px;flex:none;color:var(--lac)}#dial.small{min-width:46px;justify-content:center}#dial.small span{display:none}#dial.small svg{width:24px}
 [data-mode=call]{gap:12px}#ls{font-size:19px;line-height:1.35}#lc{flex:1;min-height:0;font-size:24px;line-height:1.35;font-weight:600;overflow-y:auto;overflow-wrap:anywhere}#ly{font-size:17px;line-height:1.3;max-height:3.9em;overflow-y:auto;overflow-wrap:anywhere}#ly:empty,#lt:empty{display:none}
 @media(max-width:860px),(max-height:480px){[data-mode=call]{gap:8px}#ls{font-size:16.5px}#lc{font-size:20px}#ly{font-size:15px}}
+#lv{--v:0;display:flex;align-items:center;justify-content:center;gap:7px;height:46px;flex:none}#lv i{width:9px;height:100%;border-radius:5px;background:var(--lac);transform:scaleY(calc(.14 + var(--v)*.86));transition:transform .09s linear}#lv i:nth-child(2n){transform:scaleY(calc(.14 + var(--v)*.6))}#lv i:nth-child(4n+1){transform:scaleY(calc(.14 + var(--v)*.35))}
+@media(max-height:480px){#lv{height:26px}}
