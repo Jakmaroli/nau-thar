@@ -21,3 +21,10 @@ export function facts({ days = [], log = {} }, now = new Date()) {
 // Only plain numbers go to the server, and nothing else is accepted there.
 const PLAIN = ['streak', 'days', 'week', 'reps', 'best', 'today'];
 export const plain = (f) => Object.fromEntries(PLAIN.map((k) => [k, Number.isInteger(f?.[k]) ? Math.max(0, Math.min(99999, f[k])) : 0]));
+// A sentence may only use numbers that are true, in digits or in words. "One" is let through, because it is also a small word in most
+// languages, and so is "दो", which also means "let".
+const WORDS = new Map(CODES.flatMap((t) => TONGUES[t].numbers.map((w, i) => [w.toLowerCase(), i + 1])));
+WORDS.delete('दो');
+const said = (text) => text.normalize('NFC').toLowerCase().replace(/[\u0966-\u0D6F]/g, (c) => (/\p{Nd}/u.test(c) ? (c.charCodeAt(0) - 0x966) % 0x80 : c)).match(/\d+|[\p{L}\p{M}\u200c\u200d]+/gu)?.map((w) => (/^\d/.test(w) ? +w : WORDS.get(w))).filter((n) => n > 1) || [];
+export const honest = (text, f) => { const real = new Set(Object.values(plain(f))); return said(text).every((n) => real.has(n)); };
+
