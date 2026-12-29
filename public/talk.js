@@ -9,6 +9,16 @@ export async function check() {
   } catch { live = false; }
   return live;
 }
+// One sentence about your progress. Only these few numbers are sent. Without a key, or if it fails, the page uses a written line.
+export async function progress(numbers, lang) {
+  if (!live) return null;
+  try {
+    const res = await fetch('api/progress', { method: 'POST', body: JSON.stringify({ numbers, lang }), signal: AbortSignal.timeout(20000) });
+    if (!res.ok) return null;
+    const { line, mp3 } = await res.json();
+    return line?.say ? { line, url: mp3 && 'data:audio/mpeg;base64,' + mp3 } : null;
+  } catch (e) { console.warn(e.name); return null; }
+}
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
 
 // who: the one asked to answer. how: what they are bargaining over. on: { heard(text) gives true for an offer, which the page answers itself, verdict(v), line(l, who), audio(url), unspoken(l, who) if its voice failed }
