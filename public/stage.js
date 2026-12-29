@@ -36,6 +36,27 @@ const chips = Array.from({ length: 80 }, (_, i) => {
   return m;
 });
 
+// Marigold petals rain on the whole street when the pot breaks. All of them are drawn in one go, so a phone hardly notices.
+const RAIN = 170, SPREAD = 6, petal = new T.Object3D();
+const rain = new T.InstancedMesh(new T.CircleGeometry(0.14, 8), new T.MeshBasicMaterial({ side: T.DoubleSide }), RAIN);
+rain.frustumCulled = rain.visible = false;
+for (let i = 0; i < RAIN; i++) rain.setColorAt(i, new T.Color(['#e8762a', '#f3a63a', '#c9441a', '#f8d06a', '#a3243b'][i % 5]).convertSRGBToLinear());
+A.S.add(rain);
+// age: seconds since the pot broke. Each petal falls, sways and turns, and comes round again until the rain stops.
+function pour(age) {
+  rain.visible = age < 13;
+  if (!rain.visible) return;
+  for (let i = 0; i < RAIN; i++) {
+    const a = (i * 0.618034) % 1, b = (i * 0.754878) % 1, speed = 1.5 + b * 0.9, high = 13 + a * 3, gone = high * ((i * 0.569840) % 1) + age * speed;
+    const last = Math.floor(gone / high) > Math.floor((high * ((i * 0.569840) % 1) + 6 * speed) / high);
+    petal.position.set((a - 0.5) * 2 * SPREAD + Math.sin(age * 1.3 + i) * 0.35, high - (gone % high), 1.2 + b * 2.4);
+    petal.rotation.set(age * (1 + a * 2) + i, i, age * (0.6 + b) + i);
+    petal.scale.set(...[1, 1.35, 1].map((x) => (last ? 0.0001 : x * Math.min(1, age / 0.5))));
+    petal.updateMatrix();
+    rain.setMatrixAt(i, petal.matrix);
+  }
+  rain.instanceMatrix.needsUpdate = true;
+}
 const C = A.coach;
 C.S = new T.Scene();
 C.m = [[C.bad, C.c], [C.good, C.c2]].map(([m, col], i) => {
@@ -47,7 +68,7 @@ C.m = [[C.bad, C.c], [C.good, C.c2]].map(([m, col], i) => {
 });
 
 export function setRows(n) {
-  s.rows = n; fell = 0; broke = -1;
+  s.rows = n; fell = 0; broke = -1; rain.visible = false;
   A.pot.visible = true;
   chips.forEach((c) => (c.visible = false));
   [...A.shards, ...A.dust, A.neck, A.curd].forEach((o) => (o.visible = false));
@@ -194,6 +215,7 @@ export function tick(d) {
   A.pot.rotation.z = still ? 0 : Math.sin(alive * 1.3) * 0.05;
   if (broke >= 0) {
     broke += d;
+    if (!still) pour(broke);
     const drop = (o, i, g, spin) => { const v = o.userData.v; v.y -= g * d; o.position.addScaledVector(v, d); if (o.position.y < 0.06) { o.position.y = 0.06; v.set(0, 0, 0); } else { o.rotation.x += spin * d; o.rotation.z += spin * 0.6 * d; } };
     A.shards.forEach((o, i) => drop(o, i, 6, 2 + (i % 3)));
     chips.forEach((o, i) => drop(o, i, i < 34 ? 8 : 1.5, i < 34 ? 0 : 3));
