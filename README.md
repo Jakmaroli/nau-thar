@@ -127,7 +127,7 @@ You open the link and play. There is no sign-up, no password and no email to giv
 
 What the game remembers is kept by the browser you play in, in its local storage:
 
-- your name, language, exercises and level
+- your name, language, exercises and level, and the day you last did the challenge
 - the days you played and your streak, and how many of each exercise you did in the last 60 days
 - your last 30 excuses, how your last deal ended, whether something hurt, and your promise for tomorrow
 - your best score in Kuch Nahi
