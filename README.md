@@ -163,7 +163,7 @@ If you share a device, the next player sees your name and streak. Clear this sit
 | What they remember: the kind of your last excuse, how your last deal ended, whether something hurt, your promise | Nowhere. It stays in your browser. If a Sarvam voice speaks a greeting, the server is asked for that ready-made line, never your name. |
 | Your victory picture | Nowhere, until you press Share and pick who gets it. |
 | The exercises and level you choose | Nowhere. Your last choice is remembered in your browser. |
-| Streak and exercise counts | Nowhere. They are kept in your browser. |
+| Streak and exercise counts | They are kept in your browser. When you open "Your progress", six numbers (days in a row, days in all, days this week, reps in all, most reps in one day, reps today) go to Sarvam through the game's server, so Bhima can say something about them. No name goes with them, and the server keeps nothing. |
 | Your "Save my streak" link | Nowhere, until you send it to someone. It holds your days and language, and the game's server never receives them. |
 | A spoken excuse | The recording goes through this server to Sarvam. In a camera round the microphone listens for excuses, so other talk nearby can be sent too. |
 | A typed or picked excuse | The text goes through this server to Sarvam. |
