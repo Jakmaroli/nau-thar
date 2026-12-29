@@ -27,6 +27,10 @@ export function* sample(g) {
   g.wobble(0);
   g.chai('manju');
   yield* g.rest(5);
+  g.player('How many left?');
+  yield 2;
+  g.haggle('bhima', 'left', 2);
+  yield heard(2);
   yield* reps(2, 0);
   g.climb();
   yield heard(1.8);
