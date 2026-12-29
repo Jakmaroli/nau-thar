@@ -889,7 +889,7 @@ const act = {
     if (n && !S.speaking()) S.speak('bhima', 'count', nth() * 20 + n - 1);
   },
   // the film sets the pace. If it gets stuck, the round goes on without it
-  *until(cue) { for (let stuck = 0, last = -1; reel.v.currentTime < cue && stuck < 4;) { pose(reel.depth); const d = yield 0, now = reel.v.currentTime; stuck = now === last ? stuck + d : 0; last = now; } },
+  *until(cue) { for (let stuck = 0, last = -1; reel.time < cue && stuck < 4;) { pose(reel.depth); const d = yield 0, now = reel.time; stuck = now === last ? stuck + d : 0; last = now; } },
   *reach() { if (reel) yield* act.until(reel.cue()); else for (let u = 0; u < 1; u += (yield 0) / 1.4) pose(u * (2 - u)); pose(1); },
   *rest(n) { for (; n > 0; n--) { $('wm').textContent = `${t('Rest')} ${n}`; yield 1; } board(); },
   // someone else steps up to the carpet

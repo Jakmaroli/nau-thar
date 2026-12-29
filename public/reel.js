@@ -34,13 +34,32 @@ export async function openReel(video) {
 }
 
 export class Reel {
-  constructor(video) { this.v = video; this.part = 0; this.used = 0; }
-  get depth() { return depth(this.v.currentTime); }
-  go(part) {
-    this.part = part; this.used = 0;
-    this.v.currentTime = PARTS[part].at;
-    this.v.playbackRate = PARTS[part].rate || 1;
+  constructor(v, spare) { this.v = v; this.spare = spare; this.part = 0; this.used = 0; this.wanted = null; this.since = 0; this.top(); }
+  top() { this.v.classList?.add('on'); this.spare?.classList?.remove('on'); }
+  // Where the film is, or where it is about to be.
+  get time() { return this.wanted ?? this.v.currentTime; }
+  get depth() { return depth(this.time); }
+  // Where the film goes back to when it has to wait.
+  get rest() { const p = PARTS[this.part]; return !this.used && p.lead ? p.at : p.idle; }
+  jump(t) {
+    if (!this.spare) { this.v.currentTime = t; return; }
+    this.wanted = t; this.since = performance.now();
+    this.ready(t);
+    this.swap();
   }
+  ready(t) { if (this.held !== t) { this.held = t; this.spare.currentTime = t; } }
+  swap() {
+    if (this.wanted === null) return;
+    if (!this.spare.seeking && this.spare.readyState >= 2) {
+      [this.v, this.spare] = [this.spare, this.v];
+      this.v.play().catch(() => {});
+      this.spare.pause();
+      this.top();
+    } else if (performance.now() - this.since > 900) this.v.currentTime = this.wanted; // the other copy is stuck, so jump in this one
+    else return;
+    this.wanted = this.held = null;
+  }
+  go(part) { this.part = part; this.used = 0; this.jump(PARTS[part].at); }
   exercise(i) { const p = PARTS.findIndex((x) => x.of === i); if (p !== this.part) this.go(p); }
   next() { if (this.part < PARTS.length - 1) this.go(this.part + 1); }
   // The moment the next rep counts.
@@ -50,11 +69,14 @@ export class Reel {
   }
   // Call this on every frame. It repeats the quiet moments, and starts the film again if the browser stopped it.
   keep() {
+    this.swap();
+    if (this.wanted !== null) return;
     const p = PARTS[this.part], t = this.v.currentTime;
-    if (t < p.at - 0.1) this.v.currentTime = this.used ? p.idle : p.at; // some browsers go back to the start after the last picture
     const [a, b] = !this.used && p.lead ? [p.at, p.lead] : this.used >= p.reps.length ? [p.idle, p.end] : [];
-    if (b && t >= b - 0.08) this.v.currentTime = a;
+    if (t < p.at - 0.1) this.jump(this.used ? p.idle : p.at); // some browsers go back to the start after the last picture
+    else if (b && t >= b - 0.06) this.jump(a);
+    else if (this.spare) this.ready(this.rest);
     if (this.v.paused) this.v.play().catch(() => {});
   }
-  close() { this.v.pause(); }
+  close() { this.v.pause(); this.spare?.pause(); }
 }
