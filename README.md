@@ -19,6 +19,12 @@ You don't argue with a coach here. You argue with the people standing on each ot
 
 **New to exercise?** Start on Easy, take your time, and stop if anything hurts. You can also tick "I'm sitting down" and play from a chair. The first page says this too, in all 11 languages. Nau Thar is a game, not medical advice.
 
+| Bargain for fewer push-ups | Your victory picture | Kuch Nahi, the second game |
+| --- | --- | --- |
+| ![Selvi, high up in the pyramid, says: Seven! Not one less!](docs/bargaining.jpg) | ![A painted card with a full pyramid, a broken pot, a name, 12 squats and 8 lunges, and Day 5](docs/victory-picture.jpg) | ![A pixel train at night in Ahmedabad, with passengers in the windows](docs/kuch-nahi.jpg) |
+
+The first picture is from the sample round, and the name on the card is made up.
+
 There are two games here:
 
 - **Nau Thar** is the main game. You exercise in front of a webcam and talk back to the people in the pyramid. It opens first.
