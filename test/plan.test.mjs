@@ -137,3 +137,15 @@ test('jumping jacks are understood, by number too', () => {
   assert.deepEqual(asks('20 jumping jacks'), [['jack', 20]]);
   assert.deepEqual(asks('15 jacks and 5 squats'), [['jack', 15], ['squat', 5]]);
 });
+test("today's challenge changes every day, and is a proper round", async () => {
+  const { dare, build } = await import('../public/plan.js');
+  const { MOVES } = await import('../public/moves.js');
+  let last = '';
+  for (let d = 1; d < 30; d++) {
+    const a = dare(new Date(2026, 11, d, 9)), plan = build(a), text = JSON.stringify(a);
+    assert.equal(text, JSON.stringify(dare(new Date(2026, 11, d, 23))));
+    assert.notEqual(text, last); last = text;
+    assert.equal(plan.length, 5);
+    for (const { move, count } of a) { assert.ok(MOVES[move]); assert.equal(plan.filter(([m]) => m === move).reduce((n, [, k]) => n + k, 0), count); }
+  }
+});

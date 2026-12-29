@@ -109,6 +109,14 @@ export function build(asks, each = EACH) {
   while (plan.length < 4) plan.push(['raise', each.raise]);
   return [...plan, ['reach', 1]];
 }
+// Today's challenge: the same for everyone on the same day, and a different one the next day.
+const DARES = [
+  [['jack', 20], ['squat', 12]], [['pushup', 8], ['lunge', 12]], [['plank', 30], ['raise', 16]], [['squat', 20], ['jack', 16]],
+  [['burpee', 6], ['raise', 14]], [['lunge', 16], ['plank', 20]], [['jack', 24], ['pushup', 8]], [['squat', 15], ['burpee', 5]],
+  [['raise', 20], ['lunge', 14]], [['plank', 40], ['squat', 12]], [['pushup', 10], ['jack', 20]],
+];
+export const dare = (now = new Date()) => DARES[Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5) % DARES.length].map(([move, count]) => ({ move, count }));
+
 // The round after this one: two other exercises, the ones you haven't done yet first.
 const ORDER = ['squat', 'pushup', 'lunge', 'plank', 'raise', 'jack', 'burpee'];
 export function next(plan, done, each = EACH) {
