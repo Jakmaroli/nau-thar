@@ -64,7 +64,7 @@ The call runs on Sarvam Voice Agents and lasts up to two minutes. The sign is th
 2. Stand back until your head, shoulders and arms are in the picture.
 3. Watch the move once, then do it. Every rep the camera counts helps someone climb.
 4. Tired? Say your excuse out loud, or press "Give an excuse". A good one buys ten seconds of rest. Or say "only 5 more!" and bargain, or "Friend, save me!" and swap places. Ask "How many left?" and Bhima tells you.
-5. When everyone is up, lift both hands to break the pot.
+5. When everyone is up, lift both hands to break the pot. Petals rain down and the whole street cheers for you.
 
 When the pot breaks, "Your picture" makes a painted picture with your name, what you did today and your days in a row. It is made on your device, and it goes nowhere until you share or save it. Then Bhima suggests a cool-down: sit down and play Kuch Nahi.
 
