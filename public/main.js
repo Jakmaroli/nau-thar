@@ -358,7 +358,7 @@ function end(result) {
   const names = english ? Plan.list(moves.map((m) => m.toLowerCase())) : moves.map((m) => t(m)).join(', ');
   $('up').textContent = after === plan ? t('Lift both hands to play again.') : english ? `Lift both hands for ${names}.` : t('Lift both hands to start.');
   vow();
-  shot = file = null; cooled = false;
+  shot = file = null; cooled = hailed = false;
   $('picture').hidden = $('rest').hidden = !won;
   $('keep').hidden = !Store.streak(); $('mine').hidden = !Store.played();
   $('again').textContent = !won ? t('Build it again') : after === plan ? t('Play again') : english ? `Next: ${names}` : `${t('Start')}: ${names}`;
@@ -419,11 +419,13 @@ $('alone').onclick = () => { S.hush(); carryOn(); };
 
 /* ---------- after the pot breaks ---------- */
 // The picture is taken while the curd and petals are still in the air. Then Bhima offers the train game as a cool-down.
-let shot = null, file = null, cooled = false;
+let shot = null, file = null, cooled = false, hailed = false;
 function afterWin() {
   const since = performance.now() / 1000 - ended;
   if (!shot && since > 0.9) shot = W.snapshot(ART.width, ART.height);
-  if (!cooled && since > 3.6 && !S.speaking()) { cooled = true; tellDeal('bhima', 'cool'); sayT = 8; }
+  // Selvi cheers from above before Bhima sits you down. No speech panel, so nothing hides the broken pot.
+  if (!hailed && since > 1.6) { hailed = true; if (!cooled) S.speak('selvi', 'good', any('selvi', 'good')); }
+  if (!cooled && since > 5 && !S.speaking()) { cooled = true; tellDeal('bhima', 'cool'); sayT = 8; }
 }
 async function showPicture() {
   const name = player(), sum = sums(Object.entries(Store.didToday()));
